@@ -40,6 +40,14 @@ vm.runInContext('updateCount(2,999)',context);
 assert.equal(vm.runInContext('collected()',context),5,'Counter enforces source cap');
 vm.runInContext('updateCount(2,-4)',context);
 assert.equal(vm.runInContext('collected()',context),0,'Counter never goes negative');
+const east=sources.filter(d=>d.region==='East');
+assert.equal(east.length,5,'Five East walnut sources');
+assert.equal(east.reduce((n,d)=>n+d.count,0),11,'East accounts for eleven walnuts');
+for(const d of east) {
+ assert.ok(d.locationNote?.length>25,'East source has precise written directions: '+d.title);
+ assert.ok(d.detail?.length>45,'East source has useful collection instructions: '+d.title);
+}
+assert.match(html,/function verifiedRegionGuide/,'East Wiki-verified source selection present');
 assert.match(html, /map-activity-button/,'Map activity affordance present');
 assert.match(html, /function updateSearch/,'Search focus fix present');
 console.log('PASS: syntax, all 130 walnuts, upgrades, prerequisites, activity counter clamping, and UI markers');
