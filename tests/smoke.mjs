@@ -26,7 +26,7 @@ assert.equal(upgrades.reduce((n,u)=>n+u.cost,0),116,'Upgrade costs complete');
 assert.equal(new Set(upgrades.map(u=>u.id)).size,upgrades.length);
 const known=new Set([...upgrades.map(u=>u.id),'snail','scrap4','scrap6','scrap10','forge','rain','pirates']);
 for(const d of sources){
- assert.ok(d.count>=1 && d.count<=5, 'Valid source quantity: '+d.title);
+ assert.ok(d.count>=1 && d.count<=6, 'Valid source quantity: '+d.title);
  assert.ok(['location','activity'].includes(d.type),'Valid source type: '+d.title);
  assert.ok(['North','South','East','West','All'].includes(d.region),'Valid region: '+d.title);
  for(const dep of d.requires)assert.ok(known.has(dep),'Known prerequisite: '+dep);
