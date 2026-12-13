@@ -1,0 +1,45 @@
+// Dependency-free smoke checks for the browser-based walnut tracker.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+assert.match(html, /<title>Golden Walnut Tracker<\/title>/);
+const match = html.match(/<script>([\s\S]*?)<\/script>/);
+assert.ok(match, 'One inline script must exist');
+new vm.Script(match[1], {filename:'index-inline.js'});
+// Execute the application model without rendering browser UI.
+const script = match[1].replace(/document\.getElementById\('tabs'\)\.addEventListener\([\s\S]*$/,'');
+assert.ok(script.length < match[1].length, 'Application startup marker exists');
+const storage = new Map();
+const context = vm.createContext({
+ localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
+ document:{getElementById:()=>({textContent:'',style:{display:''}})},
+ window:{scrollTo:()=>{}}, console,
+ setTimeout:()=>1,clearTimeout:()=>{}, confirm:()=>true
+});
+vm.runInContext(script,context,{filename:'index-inline.js'});
+const sources=vm.runInContext('SOURCES',context);
+const upgrades=vm.runInContext('UPGRADES',context);
+assert.equal(sources.reduce((n,d)=>n+d.count,0),130,'All 130 walnuts are accounted for');
+assert.equal(new Set(sources.map(d=>d.id)).size,sources.length,'IDs unique');
+assert.equal(upgrades.reduce((n,u)=>n+u.cost,0),116,'Upgrade costs complete');
+assert.equal(new Set(upgrades.map(u=>u.id)).size,upgrades.length);
+const known=new Set([...upgrades.map(u=>u.id),'snail','scrap4','scrap6','scrap10','forge','rain','pirates']);
+for(const d of sources){
+ assert.ok(d.count>=1 && d.count<=5, 'Valid source quantity: '+d.title);
+ assert.ok(['location','activity'].includes(d.type),'Valid source type: '+d.title);
+ assert.ok(['North','South','East','West','All'].includes(d.region),'Valid region: '+d.title);
+ for(const dep of d.requires)assert.ok(known.has(dep),'Known prerequisite: '+dep);
+}
+for(const u of upgrades)for(const dep of u.requires)assert.ok(known.has(dep),'Known upgrade prerequisite: '+dep);
+vm.runInContext('draw=()=>{};detail=()=>{}',context);
+assert.equal(vm.runInContext('collected()',context),0);
+vm.runInContext('updateCount(2,3)',context);
+assert.equal(vm.runInContext('collected()',context),3);
+vm.runInContext('updateCount(2,999)',context);
+assert.equal(vm.runInContext('collected()',context),5,'Counter enforces source cap');
+vm.runInContext('updateCount(2,-4)',context);
+assert.equal(vm.runInContext('collected()',context),0,'Counter never goes negative');
+assert.match(html, /map-activity-button/,'Map activity affordance present');
+assert.match(html, /function updateSearch/,'Search focus fix present');
+console.log('PASS: syntax, all 130 walnuts, upgrades, prerequisites, activity counter clamping, and UI markers');
