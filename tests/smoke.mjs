@@ -66,6 +66,11 @@ for(const d of eastSources) {
  }else assert.equal(d.verifiedPin,undefined,'Interior or puzzle source has no ungrounded East pin');
 }
 assert.match(html,/function regionCoordinateStatus/,'Coordinate verification status visible');
+assert.match(html,/const MAP_TILE_SIZE=/,'Map fallback uses native game tile dimensions');
+assert.match(html,/const WIKI_IMAGE_HASHES=/,'Wiki thumbnail sources use direct static file hashes');
+assert.match(html,/Schematic tile grid shown/,'Map failure has informative fallback');
+assert.match(html,/CalderaDistances\\.png/,'Forge map geometry linked');
+
 
 const north=sources.filter(d=>d.region==='North');
 const pinned=north.filter(d=>d.verifiedPin?.status==='reviewed');
