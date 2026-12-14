@@ -13,7 +13,7 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const summary=[];
 try {
  for(const width of [320,390,402]){
-  const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
   const page=await context.newPage();
   const jsErrors=[];
   page.on('pageerror',e=>jsErrors.push(e.message));
@@ -147,6 +147,73 @@ try {
   assert.ok(grid.bg.includes('linear-gradient'),'Fallback grid has schematic tile markings');
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'Pins remain accessible when Wiki map image fails');
 
+  if(width===390){
+   // Map-specific guides should not repeat all North destinations on the two-pin Forge map.
+   await page.evaluate(()=>{region='North';northSubmap='Caldera';tab='map';draw()});
+   assert.deepEqual(await page.evaluate(()=>mapRelevantSources('North').map(d=>d.id)),[60,69],'Forge guide only includes its two bush walnuts');
+   assert.equal(await page.evaluate(()=>mapRelevantActivities('North').length),0,'No unrelated North activity counters in Forge');
+   const forgePanel=page.locator('.panel').filter({has:page.getByText('Wiki destination guide')});
+   assert.equal(await forgePanel.locator('.stack > button').count(),2,'Forge destination guide is compact');
+   assert.ok(await page.getByRole('button',{name:'All North sources'}).isVisible(),'Full North checklist is still reachable');
+   await page.getByRole('button',{name:'All North sources'}).click();
+   assert.equal(await page.evaluate(()=>tab),'list');
+   assert.equal(await page.evaluate(()=>filter),'all');
+
+   await page.evaluate(()=>{region='South';southSubmap='Southeast';tab='map';draw()});
+   assert.deepEqual(await page.evaluate(()=>mapRelevantSources('South').map(d=>d.id)),[63,64]);
+   assert.deepEqual(await page.evaluate(()=>mapRelevantActivities('South').map(d=>d.id)),[62]);
+   await page.getByRole('button',{name:'Pirate Cove',exact:true}).click();
+   assert.deepEqual(await page.evaluate(()=>mapRelevantSources('South').map(d=>d.id)),[66]);
+   assert.deepEqual(await page.evaluate(()=>mapRelevantActivities('South').map(d=>d.id)),[65]);
+
+   // All dialogs should announce their own accessible heading, not a generic walnut label.
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   assert.equal(await page.getByRole('dialog').getAttribute('aria-labelledby'),'active-modal-heading');
+   assert.equal(await page.getByRole('dialog').locator('#active-modal-heading').textContent(),'Farm profiles & backups');
+   page.once('dialog',dialog=>dialog.accept('QA Test Farm'));
+   await page.getByRole('button',{name:'+ New farm'}).click();
+   assert.equal(await page.evaluate(()=>farm().name),'QA Test Farm');
+   assert.equal(await page.evaluate(()=>collected()),0);
+   await page.evaluate(()=>detail(3));
+   await page.getByRole('checkbox',{name:'Mark Jungle path bush collected'}).check();
+   await page.keyboard.press('Escape');
+   assert.equal(await page.evaluate(()=>collected()),1);
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch',exact:true}).click();
+   assert.equal(await page.evaluate(()=>farm().name),'My Farm');
+   assert.equal(await page.evaluate(()=>collected()),0,'Farm profiles cannot share progress');
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch',exact:true}).click();
+   assert.equal(await page.evaluate(()=>farm().name),'QA Test Farm');
+   assert.equal(await page.evaluate(()=>collected()),1);
+
+   // Genuine browser download and file-input restore, not model-only simulated functions.
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   const [download]=await Promise.all([
+     page.waitForEvent('download'),
+     page.getByRole('button',{name:'Export all profiles'}).click()
+   ]);
+   assert.ok(download.suggestedFilename().endsWith('.json'),'Export provides JSON file');
+   const backupText=await fs.readFile(await download.path(),'utf8');
+   const backup=JSON.parse(backupText);
+   assert.equal(backup.farms.length,2);
+   assert.equal(backup.farms[backup.current].name,'QA Test Farm');
+   assert.equal(backup.farms[backup.current].progress['3'],1);
+   await page.keyboard.press('Escape');
+   await page.evaluate(()=>updateCount(3,0));
+   assert.equal(await page.evaluate(()=>collected()),0);
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   page.once('dialog',dialog=>dialog.accept());
+   await page.locator('#backupinput').setInputFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
+   await page.waitForFunction(()=>collected()===1);
+   assert.equal(await page.evaluate(()=>store.farms.length),2,'Import restores farm list');
+   const snapshot=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.locator('#backupinput').setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('{"app":"walnut-companion","version":3,"farms":[]}')});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),snapshot,'Invalid backup preserves progress');
+   await page.keyboard.press('Escape');
+   await page.screenshot({path:path.join(screenshotDir,'farm-backup-390.png'),fullPage:true});
+  }
   assert.equal(jsErrors.length,0,'No uncaught page errors at '+width+': '+jsErrors.join(';'));
   summary.push({width,overflow:extent.documentWidth>extent.viewport,pinchZoom:touchZoom,wikiMap:mapImageState,wikiPreview:previewState,jsErrors});
   await context.close();
