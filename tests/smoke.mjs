@@ -55,6 +55,14 @@ assert.match(html,/function verifiedMapPins/,'Reviewed-only map pins supported')
 assert.match(html,/d\.verifiedPin\.status==='reviewed'/,'Unreviewed map coordinates cannot render');
 
 for(const d of sources)assert.equal(d.pos,undefined,'No synthetic coordinates: '+d.title);
+const eastSources=sources.filter(d=>d.region==='East');
+assert.equal(eastSources.length,5);
+assert.equal(eastSources.filter(d=>d.imageVerified).length,4,'Four official East screenshots matched');
+for(const d of eastSources) {
+ assert.equal(d.coordinateStatus,'unverified','East positions remain unverified');
+ assert.equal(d.verifiedPin,undefined,'No speculative East marker may render');
+}
+assert.match(html,/function regionCoordinateStatus/,'Coordinate verification status visible');
 for(const d of sources.filter(d=>d.type==='location')) {
  assert.ok(d.locationNote?.length>10,'Every fixed-location source has written directions: '+d.title);
 }
