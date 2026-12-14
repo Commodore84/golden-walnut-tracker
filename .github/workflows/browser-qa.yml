@@ -9,9 +9,9 @@ on:
       - tests/offline.mjs
       - sw.js
       - manifest.webmanifest
-      - icon.svg
+      - golden-walnut.svg
       - IPHONE_QA.md
-      - apple-touch-icon.png
+      - golden-walnut-180.png
       - tests/pwa.mjs
       - .github/workflows/browser-qa.yml
 permissions:

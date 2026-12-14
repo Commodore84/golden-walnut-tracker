@@ -11,13 +11,13 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./icon.svg",
+      "src": "./golden-walnut.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./apple-touch-icon.png",
+      "src": "./golden-walnut-180.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
