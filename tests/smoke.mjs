@@ -47,7 +47,13 @@ for(const d of east) {
  assert.ok(d.locationNote?.length>25,'East source has precise written directions: '+d.title);
  assert.ok(d.detail?.length>45,'East source has useful collection instructions: '+d.title);
 }
-assert.match(html,/function verifiedRegionGuide/,'East Wiki-verified source selection present');
+assert.match(html,/function verifiedRegionGuide/,'Wiki guide available');
+assert.match(html,/function openOnMap/,'Planner can open mapped source');
+for(const d of sources)assert.equal(d.pos,undefined,'No synthetic coordinates: '+d.title);
+for(const d of sources.filter(d=>d.type==='location')) {
+ assert.ok(d.locationNote?.length>10,'Every fixed-location source has written directions: '+d.title);
+}
+
 assert.match(html, /map-activity-button/,'Map activity affordance present');
 assert.match(html, /function updateSearch/,'Search focus fix present');
 console.log('PASS: syntax, all 130 walnuts, upgrades, prerequisites, activity counter clamping, and UI markers');
