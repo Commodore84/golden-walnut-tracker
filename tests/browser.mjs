@@ -19,6 +19,32 @@ try {
   page.on('pageerror',e=>jsErrors.push(e.message));
   await page.goto(appUrl,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#body .actualmap',{timeout:15000});
+  if(width===320){
+   const inventory=await page.evaluate(async()=>{
+    const urls=[
+     ...Object.entries(MAP_IMAGES).map(([name,src])=>({name:'map:'+name,src})),
+     ...Object.keys(WIKI_IMAGE_HASHES).map(name=>({name:'preview:'+name,src:wikiImageUrl(name)}))
+    ];
+    const results=[];
+    async function check(entry){
+     return await new Promise(resolve=>{
+      const img=new Image();
+      const tm=setTimeout(()=>resolve({name:entry.name,loaded:false,reason:'timeout'}),8000);
+      img.onload=()=>{clearTimeout(tm);resolve({name:entry.name,loaded:true,width:img.naturalWidth})};
+      img.onerror=()=>{clearTimeout(tm);resolve({name:entry.name,loaded:false,reason:'load-error'})};
+      img.src=entry.src;
+     });
+    }
+    for(let i=0;i<urls.length;i+=6)results.push(...await Promise.all(urls.slice(i,i+6).map(check)));
+    return results;
+   });
+   const failed=inventory.filter(a=>!a.loaded);
+   const maps=inventory.filter(a=>a.name.startsWith('map:'));
+   const previews=inventory.filter(a=>a.name.startsWith('preview:'));
+   console.log('WIKI_ASSET_AUDIT '+JSON.stringify({total:inventory.length,mapsLoaded:maps.filter(x=>x.loaded).length,mapsTotal:maps.length,previewsLoaded:previews.filter(x=>x.loaded).length,previewsTotal:previews.length,failures:failed}));
+   // Remote assets are externally hosted; the app has links and a tile-grid fallback if any become unavailable.
+  }
+
   const extent=await page.evaluate(()=>({documentWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
   assert.ok(extent.documentWidth<=extent.viewport+2,'Horizontal overflow on '+width+': '+JSON.stringify(extent));
   assert.equal(await page.locator('#stats').isVisible(),true);
