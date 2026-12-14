@@ -1,15 +1,17 @@
 // Chromium mobile-browser QA for Golden Walnut Tracker.
 // Runs against the local working tree, not the user's saved data.
-import {chromium} from 'playwright';
+import {chromium, webkit} from 'playwright';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 const appUrl='file://'+path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../index.html');
-const screenshotDir=path.resolve('browser-qa');
+const screenshotDir=path.resolve('browser-qa',process.env.QA_ENGINE||'chromium');
 await fs.mkdir(screenshotDir,{recursive:true});
-const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+const engine=process.env.QA_ENGINE||'chromium';
+assert.ok(['chromium','webkit'].includes(engine),'Supported browser engine');
+const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox']}:{})});
 const summary=[];
 try {
  for(const width of [320,390,402]){
@@ -93,13 +95,26 @@ try {
   assert.ok(reset.includes('scale(1)'),'Reset map zoom');
 
   // Simulated two-finger gesture through Chromium's mobile input protocol.
-  const cdp=await context.newCDPSession(page);
   const box=await page.locator('#regionalMapViewport').boundingBox();
   assert.ok(box,'Map viewport rendered');
   const x=box.x+box.width/2,y=box.y+Math.min(box.height/2,180);
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-20,y},{x:x+20,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-50,y},{x:x+50,y}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  if(engine==='chromium'){
+   const cdp=await context.newCDPSession(page);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-20,y},{x:x+20,y}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-50,y},{x:x+50,y}]});
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+   // Chromium CDP is not available in WebKit. Dispatch standards-based multitouch
+   // events through WebKit to verify the same app gesture handlers.
+   await page.locator('#regionalMapViewport').evaluate((el,xy)=>{
+    const point=(id,x)=>new Touch({identifier:id,target:el,clientX:x,clientY:xy.y,screenX:x,screenY:xy.y,pageX:x,pageY:xy.y});
+    const fire=(type,dist)=>{
+     const touches=type==='touchend'?[]:[point(1,xy.x-dist),point(2,xy.x+dist)];
+     el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,targetTouches:touches,changedTouches:touches}));
+    };
+    fire('touchstart',20);fire('touchmove',50);fire('touchend',50);
+   },{x,y});
+  }
   const touchZoom=await page.evaluate(()=>mapZoom);
   assert.ok(touchZoom>1,'Pinch gesture changes zoom');
 
@@ -218,6 +233,6 @@ try {
   summary.push({width,overflow:extent.documentWidth>extent.viewport,pinchZoom:touchZoom,wikiMap:mapImageState,wikiPreview:previewState,jsErrors});
   await context.close();
  }
- console.log('PASS: Browser QA, widths 320/390/402, navigation, pin modal, pinch/reset, submaps, image fallback');
- console.log(JSON.stringify(summary));
+ console.log('PASS: '+engine+' Browser QA, widths 320/390/402, navigation, pin modal, pinch/reset, submaps, image fallback');
+ console.log(JSON.stringify({engine,summary}));
 } finally{await browser.close();}
