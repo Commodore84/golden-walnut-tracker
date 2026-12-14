@@ -29,3 +29,5 @@ GitHub Actions runs Chromium and WebKit separately at the three supported phone 
 4. Before clearing Safari website data or reinstalling, export all farm profiles. Browser cache and local storage can be evicted by iOS; PWA offline support does not make saved progress indestructible.
 5. If the tracker reports unreadable saved progress, download the raw saved data and only then choose Start fresh, or restore a known-good version-2 JSON backup. Verify that a malformed import leaves existing progress intact.
 6. Verify status bar safe areas, browser chrome, native pinch scrolling and VoiceOver on physical iOS; Playwright WebKit on Linux is not a physical Safari test.
+
+**Run 11 result:** Linux Playwright WebKit throws an internal error during offline navigation even after its service worker has cached the app shell. Browser automation therefore verifies WebKit cached resources and offline edits only; verify actual Home Screen cold startup on a physical iPhone before relying on it.
