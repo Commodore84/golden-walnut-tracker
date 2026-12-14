@@ -112,7 +112,7 @@ assert.equal(poisoned.skips['999'],undefined);
 assert.equal(poisoned.skips['12'],true);
 
 // Execute the asynchronous import function with actual file-like objects and confirm.
-const prior=JSON.stringify(restored);
+const prior=JSON.stringify(original);
 run("store={farms:[makeFarm('Temporary')],current:0};save()");
 await context.importBackup({text:async()=>prior});
 assert.equal(run('store.farms.length'),2);
