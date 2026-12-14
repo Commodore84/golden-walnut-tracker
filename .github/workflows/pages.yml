@@ -34,6 +34,9 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+      # GitHub's artifact metadata API can briefly lag behind a successful upload.
+      - name: Allow Pages artifact indexing
+        run: sleep 12
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
