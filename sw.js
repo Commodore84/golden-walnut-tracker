@@ -1,7 +1,7 @@
 /* Application shell v12b. Saved farm progress remains in localStorage, not CacheStorage. */
-const SHELL_CACHE='golden-walnut-shell-v19';
+const SHELL_CACHE='golden-walnut-shell-v20';
 const APP_URL=new URL('./index.html',self.registration.scope).href;
-const OFFLINE_FILES=[APP_URL,new URL('./manifest.webmanifest',self.registration.scope).href,new URL('./golden-walnut.svg',self.registration.scope).href,new URL('./golden-walnut-180.png',self.registration.scope).href];
+const OFFLINE_FILES=[APP_URL,new URL('./manifest.webmanifest',self.registration.scope).href,new URL('./golden-walnut.svg',self.registration.scope).href,new URL('./walnut-icon-v20.png',self.registration.scope).href];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(OFFLINE_FILES)))});
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('activate',event=>{

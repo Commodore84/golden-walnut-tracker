@@ -11,7 +11,7 @@ on:
       - manifest.webmanifest
       - golden-walnut.svg
       - IPHONE_QA.md
-      - golden-walnut-180.png
+      - walnut-icon-v20.png
       - tests/pwa.mjs
       - .github/workflows/browser-qa.yml
 permissions:

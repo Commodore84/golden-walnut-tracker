@@ -1,27 +1,43 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {inflateSync} from 'node:zlib';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url));
 const at=p=>file(p).toString('utf8');
 const html=at('index.html'),manifest=JSON.parse(at('manifest.webmanifest')),sw=at('sw.js');
-const icon=file('golden-walnut-180.png');
+const icon=file('walnut-icon-v20.png');
 assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'./index.html');assert.equal(manifest.scope,'./');
 assert.ok(manifest.icons.some(icon=>icon.type==='image/svg+xml'));
 assert.ok(manifest.icons.some(icon=>icon.type==='image/png'&&icon.sizes==='180x180'));
 assert.equal(icon.subarray(0,8).toString('hex'),'89504e470d0a1a0a','Apple icon is an actual PNG');
 assert.equal(icon.readUInt32BE(16),180);assert.equal(icon.readUInt32BE(20),180);
+// Decode every PNG chunk and verify its CRC and pixel stream. Header-only checks missed corrupted icons.
+const crcBytes=b=>{let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=c&1?(c>>>1)^0xedb88320:c>>>1}return (c^0xffffffff)>>>0};
+let offset=8,idat=[],sawEnd=false;
+while(offset<icon.length){
+ const n=icon.readUInt32BE(offset),kind=icon.toString('ascii',offset+4,offset+8);
+ assert.ok(offset+12+n<=icon.length,'PNG chunk is complete');
+ const payload=icon.subarray(offset+8,offset+8+n);
+ assert.equal(crcBytes(icon.subarray(offset+4,offset+8+n)),icon.readUInt32BE(offset+8+n),'PNG '+kind+' CRC');
+ if(kind==='IDAT')idat.push(payload);
+ offset+=12+n;
+ if(kind==='IEND'){sawEnd=true;break}
+}
+assert.ok(sawEnd&&offset===icon.length,'PNG complete and free of extra/corrupt bytes');
+assert.ok(inflateSync(Buffer.concat(idat)).length>=180*181,'PNG pixel stream decompresses');
+
 assert.match(html,/apple-mobile-web-app-capable/);
-assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/golden-walnut-180.png"/);
+assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-icon-v20.png"/);
 assert.match(html,/updateViaCache:'none'/);assert.match(html,/visibilitychange/);
 assert.match(html,/addEventListener\('online',check\)/);assert.match(html,/Update app/);
 assert.match(html,/change reverted/);assert.match(html,/Progress is not saving/);
 assert.match(html,/const STORAGE_KEY='walnut-companion-v2'/);
-assert.match(sw,/golden-walnut-shell-v19/);assert.match(sw,/SKIP_WAITING/);
+assert.match(sw,/golden-walnut-shell-v20/);assert.match(sw,/SKIP_WAITING/);
 const scope='https://example.test/tracker/';
 const listeners={},removed=[],installed=[],cached=new Map();
 let skipCalls=0,claimCalls=0,networkOn=true;
-const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','unrelated-cache'];
-const expectedShell=['index.html','manifest.webmanifest','golden-walnut.svg','golden-walnut-180.png'].map(p=>scope+p);
+const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','unrelated-cache'];
+const expectedShell=['index.html','manifest.webmanifest','golden-walnut.svg','walnut-icon-v20.png'].map(p=>scope+p);
 const cache={
  addAll:async urls=>{installed.push(...urls);for(const url of urls)cached.set(url,new Response('installed'))},
  match:async url=>cached.get(url)?.clone()||null,
@@ -38,7 +54,7 @@ await wait('install');
 assert.deepEqual(installed,expectedShell,'All shell assets pre-cached at installation');
 assert.equal(skipCalls,0,'Update does not automatically replace the controlling service worker');
 await wait('activate');
-assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b'],'Only obsolete tracker cache removed');
+assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19'],'Only obsolete tracker cache removed');
 assert.equal(claimCalls,1);
 listeners.message({data:{type:'UNRELATED'}});
 assert.equal(skipCalls,0);
@@ -57,5 +73,5 @@ const offline=await navigate(scope+'index.html');
 assert.equal(offline.status,200);
 assert.match(await offline.text(),/New version/,'Offline navigation serves updated shell');
 assert.equal(await navigate('https://another.test/index.html'),null,'Other origins are not intercepted');
-assert.equal(cached.has(scope+'golden-walnut-180.png'),true,'Install asset remains cached offline');
+assert.equal(cached.has(scope+'walnut-icon-v20.png'),true,'Install asset remains cached offline');
 console.log('PASS: PWA installation assets, PNG signature/dimensions, explicit worker activation, version cache replacement, online/offline navigation and isolated farm storage');
