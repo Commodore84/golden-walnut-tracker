@@ -10,7 +10,7 @@ const engine=process.env.QA_ENGINE||'chromium';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const allowed=new Map([
  ['/', ['index.html','text/html']],['/index.html',['index.html','text/html']],
- ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']]
+ ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']],['/icon.svg',['icon.svg','image/svg+xml']]
 ]);
 const server=createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -44,7 +44,7 @@ try{
  await page.evaluate(()=>{updateCount(3,1);updateCount(4,3)});
  assert.equal(await page.evaluate(()=>collected()),4);
  const shellCached=await page.evaluate(async()=>{
-  const cache=await caches.open('golden-walnut-shell-v1');
+  const cache=await caches.open('golden-walnut-shell-v12b');
   const response=await cache.match(new URL('./index.html',location.href).href);
   return !!response&&response.ok;
  });

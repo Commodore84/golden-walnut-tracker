@@ -9,6 +9,8 @@ on:
       - tests/offline.mjs
       - sw.js
       - manifest.webmanifest
+      - icon.svg
+      - tests/pwa.mjs
       - .github/workflows/browser-qa.yml
 permissions:
   contents: read
@@ -27,6 +29,8 @@ jobs:
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Verify PWA contracts
+        run: node tests/pwa.mjs
       - name: Test mobile browser
         env:
           QA_ENGINE: ${{ matrix.engine }}
