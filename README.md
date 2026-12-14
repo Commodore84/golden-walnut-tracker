@@ -5,14 +5,14 @@ An independent, unofficial companion for tracking all 130 Golden Walnuts on Ging
 ## Current features
 
 The single-page HTML prototype includes:
-- Regional Ginger Island maps with pinch zoom, pan, and verified-location markers (North, West, South, Southeast, Pirate Cove)
+- Regional Ginger Island maps with pinch zoom, pan, and source-backed tile-coordinate markers (East, North, West, South, Southeast, Pirate Cove, and separate Volcano Forge/Caldera map)
 - Location-based collection checklists and activity counters
 - Multiple named farm profiles and local browser persistence
 - Import/export backups
 - Parrot upgrade purchases, walnut spending, prerequisites, and route recommendations
 - Wiki-hosted image previews for 58 walnut sources, with links to original Wiki pages and video walkthroughs
 
-**Current limitations:** 35 location sources have cross-referenced tile-coordinate pins; other locations remain in the written guide where exact placements are not substantiated. Some Wiki-hosted maps and image previews require internet access. The route planner is heuristic, not a verified shortest-path algorithm. iPhone Safari touch behavior has not been tested on physical hardware.
+**Current limitations:** 39 location sources have cross-referenced tile-coordinate pins; other locations remain in the written guide where exact placements are not substantiated. Wiki-hosted game imagery requires internet access; if maps fail to load, the tracker preserves a coordinate-aligned schematic grid and opens the original Wiki file. The route planner is heuristic, not a verified shortest-path algorithm. iPhone Safari touch behavior has not been tested on physical hardware.
 
 ## Hosting
 
@@ -33,4 +33,4 @@ Progress lives in each browser's local storage. Back up before clearing browser 
 - `node tests/smoke.mjs`: source totals, prerequisite and map-data checks.
 - `node tests/e2e.mjs`: all 69 walnut source limits, 11 upgrades and dependent reversals, isolated farm profiles, JSON backup import/export, planner, submaps, and zoom model tests.
 - GitHub Pages will not deploy when either test fails.
-- Browser- or device-level visual QA is still needed for Safari, especially pinch/pan smoothness, image loading, and small-screen layout.
+- `.github/workflows/browser-qa.yml` runs Chromium mobile emulation at 320, 390, and 402 CSS pixels; checks touch gestures, zoom, region switches, image loading and fallbacks; and uploads screenshots. This does **not** replace physical iPhone Safari QA.
