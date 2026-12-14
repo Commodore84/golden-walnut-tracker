@@ -91,3 +91,19 @@ Sixteen West fixed-location sources were mapped. The Gourmand Frog rewards (9–
 - Source 65, darts: activity counter (not a fixed pickup tile).
 
 These are *community-published game-tile references cross-checked to the official Wiki descriptions*. The Wiki establishes the rewards and map artwork, not an official list of coordinates. The app projects only matching map identities and uses separate tabs for South, Southeast, and Pirate Cove.
+
+
+## Run 7 — East and Caldera source-backed map pins
+
+- Island East source 3, Jungle path bush: tile **(17,37)** on the 43 × 60 `IslandEast` map (688 × 960 pixels, 16 pixels per tile).
+- Island East source 6, hidden shrine bush: tile **(23,34)** on the same 43 × 60 map. Sources: [stardew.app](https://stardew.app/island/walnuts), [Gamenavi coordinates](https://gamenavi.net/stardew-valley/tools/golden-walnuts/), and the [Wiki map image](https://stardewvalleywiki.com/File:Ginger_Island_East.png).
+- Source 60, first Forge bush: tile **(28,36)** on the separate 48 × 48 Caldera map.
+- Source 69, second Forge bush: tile **(9,34)** on Caldera. These use the [Wiki's 768 × 768 Caldera fishing-distance image](https://stardewvalleywiki.com/File:CalderaDistances.png), accurately described as a distance overlay, not a clean game screenshot. Positions are corroborated by [stardew.app](https://stardew.app/island/walnuts) and [Gamenavi](https://gamenavi.net/stardew-valley/tools/golden-walnuts/).
+
+Total **39** map pins now have tile-coordinate references. Island East interior/tree and puzzle rewards remain in their written guides; no guessed indoor tile is drawn on the East exterior. The two Forge pins are displayed on a dedicated *Volcano Forge* map tab, never projected onto the outdoor North image.
+
+The second lava-river bush (source 68) remains **unresolved**: independent published references disagree on (5,30) versus (5,39). Source-matched written guidance remains available until the tile is adjudicated.
+
+## Run 7 mobile-browser QA
+
+A separate GitHub Actions workflow, `Mobile Browser QA`, uses Playwright Chromium mobile emulation at **320**, **390**, and **402** CSS-pixel widths. It checks horizontal overflow, map pin/detail navigation, zoom buttons, simulated touch pinch, south/forge submaps, and image-failure fallback, and uploads screenshots as a workflow artifact. It runs on Ubuntu 24.04 to support the Playwright browser environment. Chromium emulation is **not a physical iPhone Safari test**; image availability may also vary by Wiki network and browser hotlink policies.
