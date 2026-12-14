@@ -13,6 +13,15 @@ const engine=process.env.QA_ENGINE||'chromium';
 assert.ok(['chromium','webkit'].includes(engine),'Supported browser engine');
 const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox']}:{})});
 const summary=[];
+// Screenshots must reflect a settled Wiki image or a visible fallback, not the transient blank grid.
+async function captureMap(page,filename){
+ await page.waitForFunction(()=>{
+  const img=document.querySelector('.detail-map-image');
+  if(!img)return false;
+  return (img.complete&&img.naturalWidth>0)||document.querySelector('.map-missing')?.hidden===false;
+ },null,{timeout:20000});
+ await page.screenshot({path:path.join(screenshotDir,filename),fullPage:true});
+}
 try {
  for(const width of [320,390,402]){
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
@@ -124,16 +133,16 @@ try {
 
   await page.getByRole('button',{name:'Volcano Forge',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'Caldera has two Forge pins');
-  await page.screenshot({path:path.join(screenshotDir,'forge-'+width+'.png'),fullPage:true});
+  await captureMap(page,'forge-'+width+'.png');
   await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
   await page.locator('button.chip').filter({hasText:'South'}).first().click();
   await page.getByRole('button',{name:'Pirate Cove',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=1,'Pirate Cove coordinate marker rendered');
-  await page.screenshot({path:path.join(screenshotDir,'pirate-cove-'+width+'.png'),fullPage:true});
+  await captureMap(page,'pirate-cove-'+width+'.png');
   await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
   await page.locator('button.chip').filter({hasText:'East'}).first().click();
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'East jungle markers rendered');
-  await page.screenshot({path:path.join(screenshotDir,'east-'+width+'.png'),fullPage:true});
+  await captureMap(page,'east-'+width+'.png');
 
   // Inspect actual Wiki-hosted image loading rather than assuming the network permits it.
   const mapImageState=await page.locator('.detail-map-image').evaluate(async img=>{
