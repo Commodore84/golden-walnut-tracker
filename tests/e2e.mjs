@@ -147,6 +147,21 @@ assert.equal(run('collected()'),6,'Field Office large animal pays six walnuts');
 run("updateCount(42,0)");
 assert.equal(run('collected()'),0,'Field Office reward reversible');
 
+// Each map's guide reflects its own ground locations, not every source in the region.
+run("region='North';northSubmap='Caldera'");
+assert.deepEqual(Array.from(run("mapRelevantSources('North')"),d=>d.id),[60,69]);
+assert.equal(run("mapRelevantActivities('North').length"),0);
+run("northSubmap='North'");
+assert.ok(!Array.from(run("mapRelevantSources('North')"),d=>d.id).includes(60));
+run("region='South';southSubmap='Southeast'");
+assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[63,64]);
+assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[62]);
+run("southSubmap='PirateCove'");
+assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[66]);
+assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65]);
+run("southSubmap='South'");
+assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
+
 // Planner, prerequisite filtering, deferred sources and map navigation.
 fresh();
 assert.equal(run('route().length'),69);
