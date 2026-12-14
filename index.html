@@ -138,10 +138,12 @@ function sourceLocationLabel(d){
  return 'Guide only';
 }
 function regionCoordinateStatus(r){
- const ds=SOURCES.filter(d=>d.region===r&&d.type==='location');
+ const all=SOURCES.filter(d=>d.region===r&&d.type==='location');
+ const ds=mapRelevantSources(r);
  const reviewed=ds.filter(d=>d.verifiedPin?.status==='reviewed').length;
  const disputed=ds.filter(d=>d.locationClass==='disputed').length;
- return '<div class="notebox"><b>Mapped: '+reviewed+'/'+ds.length+' sources</b><div class="small muted">Other sources are documented as puzzles, quests, interiors and Field Office rewards'+(disputed?'; '+disputed+' disputed coordinate remains unpinned':'')+'. No invented map markers.</div></div>';
+ const scoped=ds.length!==all.length;
+ return '<div class="notebox"><b>Mapped: '+reviewed+'/'+ds.length+' destinations'+(scoped?' on this map':'')+'</b><div class="small muted">'+(scoped?'Across all '+r+' sources, '+all.filter(d=>d.verifiedPin?.status==='reviewed').length+'/'+all.length+' have reviewed coordinates. ':'')+'Unmapped rewards have written directions instead of speculative pins'+(disputed?'; '+disputed+' coordinate remains disputed':'')+'.</div></div>';
 }
 function mapRelevantSources(r){
  const all=SOURCES.filter(d=>d.region===r&&d.type==='location');
