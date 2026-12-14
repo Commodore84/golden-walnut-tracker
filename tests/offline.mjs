@@ -1,0 +1,68 @@
+// Browser-level PWA shell caching and offline reload verification on a real HTTP origin.
+import {chromium,webkit} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const engine=process.env.QA_ENGINE||'chromium';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const allowed=new Map([
+ ['/', ['index.html','text/html']],['/index.html',['index.html','text/html']],
+ ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']]
+]);
+const server=createServer(async(req,res)=>{
+ const pathname=new URL(req.url,'http://localhost').pathname;
+ const file=allowed.get(pathname);
+ if(!file){res.writeHead(404);res.end('Not found');return}
+ try{
+  const bytes=await readFile(path.join(root,file[0]));
+  res.writeHead(200,{'Content-Type':file[1]+'; charset=utf-8','Cache-Control':'no-cache'});
+  res.end(bytes);
+ }catch{res.writeHead(500);res.end('Unavailable')}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const port=server.address().port;
+const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox']}:{})});
+try{
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const page=await context.newPage();
+ const errors=[];
+ page.on('pageerror',err=>errors.push(err.message));
+ const site='http://127.0.0.1:'+port+'/index.html';
+ await page.goto(site,{waitUntil:'domcontentloaded'});
+ assert.equal(await page.title(),'Golden Walnut Tracker');
+ assert.equal(await page.evaluate(()=>window.matchMedia('(display-mode: standalone)').matches),false,'Browser visit is not a native installed PWA');
+ const manifest=await page.locator('link[rel="manifest"]').getAttribute('href');
+ assert.equal(manifest,'./manifest.webmanifest');
+ await page.evaluate(async()=>{
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+ });
+ assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true,'Service worker controls the page');
+ await page.evaluate(()=>{updateCount(3,1);updateCount(4,3)});
+ assert.equal(await page.evaluate(()=>collected()),4);
+ await context.setOffline(true);
+ await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.title(),'Golden Walnut Tracker','Offline service-worker reload works');
+ assert.equal(await page.evaluate(()=>collected()),4,'Progress survives offline startup');
+ assert.equal(await page.evaluate(()=>SOURCES.length),69);
+ assert.equal(await page.evaluate(()=>SOURCES.reduce((n,d)=>n+d.count,0)),130);
+ await page.evaluate(()=>{tab='map';region='East';draw()});
+ await page.waitForSelector('.detail-map-pin');
+ const fallback=page.locator('.map-missing');
+ await page.waitForFunction(()=>document.querySelector('.map-missing')?.hidden===false,{timeout:10000});
+ assert.ok(await fallback.getByRole('link').isVisible(),'Offline map retains Wiki source link');
+ const geometry=await page.locator('.detail-image-shell').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
+ assert.ok(geometry.w>0&&geometry.h>0,'Coordinate grid remains present offline');
+ assert.equal(errors.length,0,'No offline JavaScript errors: '+errors.join(';'));
+ await context.setOffline(false);
+ await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.evaluate(()=>collected()),4,'Progress survives reconnection');
+ console.log('PASS: '+engine+' PWA offline install, reload, 4 saved walnuts, Wiki fallback and online recovery');
+ await context.close();
+}finally{
+ await browser.close();
+ await new Promise(resolve=>server.close(resolve));
+}
