@@ -23,8 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check application model
-        run: node tests/smoke.mjs
+      - name: Check application model and full regression suite
+        run: |
+          node tests/smoke.mjs
+          node tests/e2e.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website
