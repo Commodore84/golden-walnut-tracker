@@ -89,6 +89,12 @@ try {
   await page.locator('.detail-map-image').evaluate(img=>{img.src='file:///invalid-missing-image.png'});
   await page.waitForFunction(()=>!document.querySelector('.map-missing')?.hidden);
   assert.ok(await page.locator('.map-missing a').isVisible());
+  const grid=await page.locator('.detail-image-shell').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,bg:getComputedStyle(el).backgroundImage}));
+  assert.ok(grid.w>0&&grid.h>0,'Fallback tile-grid keeps nonzero dimensions');
+  assert.ok(Math.abs(grid.h/grid.w-60/43)<.02,'East fallback preserves original 43x60 map geometry');
+  assert.ok(grid.bg.includes('linear-gradient'),'Fallback grid has schematic tile markings');
+  assert.ok(await page.locator('.detail-map-pin').count()>=2,'Pins remain accessible when Wiki map image fails');
+
   assert.equal(jsErrors.length,0,'No uncaught page errors at '+width+': '+jsErrors.join(';'));
   summary.push({width,overflow:extent.documentWidth>extent.viewport,pinchZoom:touchZoom,wikiMap:mapImageState,wikiPreview:previewState,jsErrors});
   await context.close();
