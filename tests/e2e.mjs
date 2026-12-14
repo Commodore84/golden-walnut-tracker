@@ -125,6 +125,28 @@ await context.importBackup({text:async()=>prior});
 assert.equal(storage.get('walnut-companion-v2'),snapshot);
 confirmation=true;
 
+// Every unpinned fixed-source record is classified by verified collection mechanism.
+const unmapped=sources.filter(d=>d.type==='location'&&!d.verifiedPin);
+assert.equal(unmapped.length,18);
+for(const d of unmapped)assert.ok(['puzzle','quest','interior','office','disputed'].includes(d.locationClass),'Explicit unpinned classification for '+d.id);
+assert.equal(sources.filter(d=>d.verifiedPin?.status==='reviewed').length,39);
+assert.equal(run('sourceLocationLabel(byId[14])'),'Interior guide');
+assert.equal(run('sourceLocationLabel(byId[42])'),'Field Office reward');
+assert.equal(run('sourceLocationLabel(byId[68])'),'Coordinates disputed');
+assert.equal(sources.find(d=>d.id===14).verifiedTile.tileX,2);
+assert.equal(sources.find(d=>d.id===68).verifiedPin,undefined,'Conflicting published tile coordinates remain withheld');
+assert.ok(sources.find(d=>d.id===68).coordinateEvidence.includes('(5,39)'));
+assert.ok(sources.find(d=>d.id===68).coordinateEvidence.includes('(5,30)'));
+fresh();
+run("updateCount(4,3)");
+assert.equal(run('collected()'),3,'Banana shrine awards three walnuts atomically');
+run("updateCount(4,0)");
+assert.equal(run('collected()'),0,'Undoing shrine reward removes all three walnuts');
+run("updateCount(42,6)");
+assert.equal(run('collected()'),6,'Field Office large animal pays six walnuts');
+run("updateCount(42,0)");
+assert.equal(run('collected()'),0,'Field Office reward reversible');
+
 // Planner, prerequisite filtering, deferred sources and map navigation.
 fresh();
 assert.equal(run('route().length'),69);
