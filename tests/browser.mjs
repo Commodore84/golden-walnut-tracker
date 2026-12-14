@@ -60,13 +60,20 @@ try {
   assert.ok(extent.documentWidth<=extent.viewport+2,'Horizontal overflow on '+width+': '+JSON.stringify(extent));
   assert.equal(await page.locator('#stats').isVisible(),true);
   const header=await page.locator('header').textContent();
-  assert.ok(header.includes('Golden Walnut Tracker'));
+  assert.ok(header.includes('Golden Walnuts'));
   assert.equal(await page.locator('nav.tabs [data-tab]').count(),3,'Only Map, Checklist and Planner are primary tabs');
   assert.equal(await page.locator('.compact-header .header-farm').count(),1,'Farm profile is in compact header');
   assert.equal(await page.locator('#stats .progress-summary').count(),1,'Progress has one compact summary');
-  assert.equal(await page.locator('.bottom').getByRole('button',{name:/About/}).count(),1,'Help and attribution remain reachable');
+  assert.equal(await page.getByRole('button',{name:'About and help'}).count(),1,'Help and attribution remain reachable');
+  assert.equal(await page.locator('.region-choices').count(),0,'Overview has no duplicate region buttons');
+  assert.ok(await page.getByRole('heading',{name:'Ginger Island'}).isVisible(),'Overview has map title');
+  assert.equal(await page.locator('.map-overview-hint').count(),0,'Persistent instruction removed');
+  await page.getByRole('button',{name:'About and help'}).click();
+  assert.ok(await page.getByRole('dialog').isVisible(),'Help remains reachable from header');
+  await page.keyboard.press('Escape');
 
-  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  await page.locator('.actualmap-region[aria-label^="Open Island East"]').click();
+  assert.ok(await page.locator('.region-choices').isVisible(),'Region switching remains available inside regional maps');
   assert.equal(await page.locator('.compact-source').count(),3,'Map shows three location rows by default');
   assert.equal(await page.getByRole('button',{name:/Show all .* locations/}).count(),1,'Full regional destination list remains accessible');
   assert.equal(await page.getByText('Island-wide fishing').count(),0,'Duplicated global fishing panel removed from Map');
@@ -102,8 +109,8 @@ try {
   assert.equal(await entry.evaluate(el=>document.activeElement===el),true,'Focus returns to the source pin');
 
   // Detail checkbox and counter changes update actual totals and survive a reload.
-  await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
-  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  await page.locator('button.chip').filter({hasText:'Overview'}).first().click();
+  await page.locator('.actualmap-region[aria-label^="Open Island East"]').click();
   await page.evaluate(()=>{region='East';tab='map';draw();detail(4)});
   const banana=page.getByRole('checkbox',{name:/Mark Banana shrine collected/});
   await banana.check();
@@ -115,7 +122,7 @@ try {
   await page.getByRole('checkbox',{name:/Mark Banana shrine collected/}).uncheck();
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores entire puzzle reward');
   await page.keyboard.press('Escape');
-  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  await page.locator('.actualmap-region[aria-label^="Open Island East"]').click();
   assert.equal(await page.locator('.compact-source').count(),3,'Map shows three location rows by default');
   assert.equal(await page.getByRole('button',{name:/Show all .* locations/}).count(),1,'Full regional destination list remains accessible');
   assert.equal(await page.getByText('Island-wide fishing').count(),0,'Duplicated global fishing panel removed from Map');
@@ -165,13 +172,13 @@ try {
   await page.getByRole('button',{name:'Volcano Forge',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'Caldera has two Forge pins');
   await captureMap(page,'forge-'+width+'.png');
-  await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
+  await page.locator('button.chip').filter({hasText:'Overview'}).first().click();
   await page.locator('button.chip').filter({hasText:'South'}).first().click();
   await page.getByRole('button',{name:'Pirate Cove',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=1,'Pirate Cove coordinate marker rendered');
   await captureMap(page,'pirate-cove-'+width+'.png');
-  await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
-  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  await page.locator('button.chip').filter({hasText:'Overview'}).first().click();
+  await page.locator('.actualmap-region[aria-label^="Open Island East"]').click();
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'East jungle markers rendered');
   await captureMap(page,'east-'+width+'.png');
 
