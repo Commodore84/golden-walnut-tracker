@@ -63,6 +63,27 @@ for(const d of eastSources) {
  assert.equal(d.verifiedPin,undefined,'No speculative East marker may render');
 }
 assert.match(html,/function regionCoordinateStatus/,'Coordinate verification status visible');
+
+const north=sources.filter(d=>d.region==='North');
+const pinned=north.filter(d=>d.verifiedPin?.status==='reviewed');
+assert.equal(pinned.length,15,'Fifteen North outdoor pins backed by game-tile evidence');
+assert.equal(north.filter(d=>d.verifiedTile?.map==='Caldera').length,2,'Two Forge pins belong to separate Caldera map');
+assert.equal(north.find(d=>d.id===68).verifiedPin,undefined,'Conflicting lava-river coordinate is not published');
+assert.ok(north.find(d=>d.id===68).coordinateNote.includes('disagree'));
+for(const d of pinned) {
+ const p=d.verifiedPin;
+ assert.equal(p.map,'North');
+ assert.equal(p.mapTiles[0],70);
+ assert.equal(p.mapTiles[1],90);
+ assert.equal(p.coordinateSource,'https://stardew.app/island/walnuts');
+ assert.ok(Math.abs(p.x-(p.tileX+.5)*100/70)<0.001,'Tile X aligns with image '+d.id);
+ assert.ok(Math.abs(p.y-(p.tileY+.5)*100/90)<0.001,'Tile Y aligns with image '+d.id);
+ assert.ok(p.tileX>=0&&p.tileX<70&&p.tileY>=0&&p.tileY<90);
+}
+assert.equal(sources.reduce((n,d)=>n+d.count,0),130);
+assert.match(html,/function openMapGroup/,'Nearby pins are grouped for touch');
+assert.match(html,/verifiedMapPins\(region\)/,'North map renders pins');
+
 for(const d of sources.filter(d=>d.type==='location')) {
  assert.ok(d.locationNote?.length>10,'Every fixed-location source has written directions: '+d.title);
 }
