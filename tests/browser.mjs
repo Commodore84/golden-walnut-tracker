@@ -122,7 +122,6 @@ try {
   await page.getByRole('checkbox',{name:/Mark Banana shrine collected/}).uncheck();
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores entire puzzle reward');
   await page.keyboard.press('Escape');
-  await page.locator('.actualmap-region[aria-label^="Open Island East"]').click();
   assert.equal(await page.locator('.compact-source').count(),3,'Map shows three location rows by default');
   assert.equal(await page.getByRole('button',{name:/Show all .* locations/}).count(),1,'Full regional destination list remains accessible');
   assert.equal(await page.getByText('Island-wide fishing').count(),0,'Duplicated global fishing panel removed from Map');
