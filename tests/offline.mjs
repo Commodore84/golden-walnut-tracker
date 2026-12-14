@@ -43,32 +43,42 @@ try{
  assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true,'Service worker controls the page');
  await page.evaluate(()=>{updateCount(3,1);updateCount(4,3)});
  assert.equal(await page.evaluate(()=>collected()),4);
+ const shellCached=await page.evaluate(async()=>{
+  const cache=await caches.open('golden-walnut-shell-v1');
+  const response=await cache.match(new URL('./index.html',location.href).href);
+  return !!response&&response.ok;
+ });
+ assert.equal(shellCached,true,'Application shell is cached after worker installation');
  await context.setOffline(true);
  if(engine==='webkit'){
-  // WebKit's Linux Playwright build can fail internally on reload() while offline.
-  // Open a second page in the same installed SW context to verify cached startup.
-  const offlinePage=await context.newPage();
-  await offlinePage.goto(site,{waitUntil:'domcontentloaded'});
-  page=offlinePage;
+  // Linux Playwright WebKit crashes internally on both offline reload() and
+  // offline new-page navigation. Validate storage and cache without falsely
+  // claiming offline launch passed on physical iOS.
+  await page.evaluate(()=>updateCount(5,1));
+  assert.equal(await page.evaluate(()=>collected()),5,'Progress can change in an open offline WebKit page');
+  await context.setOffline(false);
+  await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await page.evaluate(()=>collected()),5,'WebKit offline edits survive online restart');
+  console.log('PARTIAL: WebKit SW shell cache and offline progress passed; fresh offline launch UNVERIFIED (Linux Playwright WebKit internal navigation error)');
  }else{
   await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await page.title(),'Golden Walnut Tracker','Offline service-worker reload works');
+  assert.equal(await page.evaluate(()=>collected()),4,'Progress survives offline startup');
+  assert.equal(await page.evaluate(()=>SOURCES.length),69);
+  assert.equal(await page.evaluate(()=>SOURCES.reduce((n,d)=>n+d.count,0)),130);
+  await page.evaluate(()=>{tab='map';region='East';draw()});
+  await page.waitForSelector('.detail-map-pin');
+  const fallback=page.locator('.map-missing');
+  await page.waitForFunction(()=>document.querySelector('.map-missing')?.hidden===false);
+  assert.ok(await fallback.getByRole('link').isVisible(),'Offline map retains Wiki source link');
+  const geometry=await page.locator('.detail-image-shell').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
+  assert.ok(geometry.w>0&&geometry.h>0,'Coordinate grid remains present offline');
+  await context.setOffline(false);
+  await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await page.evaluate(()=>collected()),4,'Progress survives reconnection');
+  console.log('PASS: Chromium offline launch, saved walnuts, Wiki fallback and reconnection');
  }
- assert.equal(await page.title(),'Golden Walnut Tracker','Offline service-worker reload works');
- assert.equal(await page.evaluate(()=>collected()),4,'Progress survives offline startup');
- assert.equal(await page.evaluate(()=>SOURCES.length),69);
- assert.equal(await page.evaluate(()=>SOURCES.reduce((n,d)=>n+d.count,0)),130);
- await page.evaluate(()=>{tab='map';region='East';draw()});
- await page.waitForSelector('.detail-map-pin');
- const fallback=page.locator('.map-missing');
- await page.waitForFunction(()=>document.querySelector('.map-missing')?.hidden===false,{timeout:10000});
- assert.ok(await fallback.getByRole('link').isVisible(),'Offline map retains Wiki source link');
- const geometry=await page.locator('.detail-image-shell').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
- assert.ok(geometry.w>0&&geometry.h>0,'Coordinate grid remains present offline');
- assert.equal(errors.length,0,'No offline JavaScript errors: '+errors.join(';'));
- await context.setOffline(false);
- await page.reload({waitUntil:'domcontentloaded'});
- assert.equal(await page.evaluate(()=>collected()),4,'Progress survives reconnection');
- console.log('PASS: '+engine+' PWA offline install, reload, 4 saved walnuts, Wiki fallback and online recovery');
+ assert.equal(errors.length,0,'No JavaScript errors: '+errors.join(';'));
  await context.close();
 }finally{
  await browser.close();
