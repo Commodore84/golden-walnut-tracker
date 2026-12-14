@@ -68,6 +68,18 @@ try {
   assert.equal(await page.locator('.region-choices').count(),0,'Overview has no duplicate region buttons');
   assert.ok(await page.getByRole('heading',{name:'Ginger Island'}).isVisible(),'Overview has map title');
   assert.equal(await page.locator('.map-overview-hint').count(),0,'Persistent instruction removed');
+  assert.equal(await page.locator('.actualmap-region path').count(),0,'No dashed overlapping region outlines');
+  assert.equal(await page.locator('.actualmap-region .region-name').count(),4,'Only four names are displayed on map');
+  assert.equal(await page.locator('.overview-region-row').count(),5,'All four regions and island-wide sources have trackers');
+  assert.deepEqual(await page.locator('.overview-region-count').allTextContents(),['0 / 49','0 / 52','0 / 11','0 / 12','0 / 6']);
+  await page.getByRole('button',{name:/Island-wide 0 \/ 6/}).click();
+  assert.equal(await page.locator('#overview-sources-All .item').count(),2,'Island-wide totals include all six walnuts');
+  await page.getByRole('button',{name:/Island-wide 0 \/ 6/}).click();
+  await page.getByRole('button',{name:/East 0 \/ 11/}).click();
+  assert.equal(await page.locator('#overview-sources-East .item').count(),5,'Every East walnut source is accessible by expanding region tracker');
+  assert.ok(await page.getByRole('button',{name:'Open East map'}).isVisible(),'Region tracker links to detailed map');
+  await page.getByRole('button',{name:/East 0 \/ 11/}).click();
+
   await page.getByRole('button',{name:'About and help'}).click();
   assert.ok(await page.getByRole('dialog').isVisible(),'Help remains reachable from header');
   await page.keyboard.press('Escape');
