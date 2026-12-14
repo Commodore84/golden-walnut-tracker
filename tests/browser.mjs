@@ -61,7 +61,21 @@ try {
   assert.equal(await page.locator('#stats').isVisible(),true);
   const header=await page.locator('header').textContent();
   assert.ok(header.includes('Golden Walnut Tracker'));
+  assert.equal(await page.locator('nav.tabs [data-tab]').count(),3,'Only Map, Checklist and Planner are primary tabs');
+  assert.equal(await page.locator('.compact-header .header-farm').count(),1,'Farm profile is in compact header');
+  assert.equal(await page.locator('#stats .progress-summary').count(),1,'Progress has one compact summary');
+  assert.equal(await page.locator('.bottom').getByRole('button',{name:/About/}).count(),1,'Help and attribution remain reachable');
 
+  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  assert.equal(await page.locator('.compact-source').count(),3,'Map shows three location rows by default');
+  assert.equal(await page.getByRole('button',{name:/Show all .* locations/}).count(),1,'Full regional destination list remains accessible');
+  assert.equal(await page.getByText('Island-wide fishing').count(),0,'Duplicated global fishing panel removed from Map');
+  assert.equal(await page.getByText('Actual in-game map imagery').count(),0,'Long map explanation removed from Map');
+  assert.equal(await page.locator('.map-extra').count(),1,'Map options available collapsed');
+  await page.getByRole('button',{name:/Show all .* locations/}).click();
+  assert.ok(await page.locator('.compact-source').count()>3,'Expanded location list shows all');
+  await page.getByRole('button',{name:'Show fewer'}).click();
+  assert.equal(await page.locator('.compact-source').count(),3,'Location list collapses');
   await page.locator('button.chip').filter({hasText:'North'}).first().click();
   await page.waitForSelector('#regionalMapViewport');
   assert.equal(await page.evaluate(()=>SOURCES.filter(d=>d.verifiedPin?.map==='North').length),16,'Sixteen underlying North coordinates');
@@ -94,6 +108,16 @@ try {
   await page.getByRole('checkbox',{name:/Mark Banana shrine collected/}).uncheck();
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores entire puzzle reward');
   await page.keyboard.press('Escape');
+  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  assert.equal(await page.locator('.compact-source').count(),3,'Map shows three location rows by default');
+  assert.equal(await page.getByRole('button',{name:/Show all .* locations/}).count(),1,'Full regional destination list remains accessible');
+  assert.equal(await page.getByText('Island-wide fishing').count(),0,'Duplicated global fishing panel removed from Map');
+  assert.equal(await page.getByText('Actual in-game map imagery').count(),0,'Long map explanation removed from Map');
+  assert.equal(await page.locator('.map-extra').count(),1,'Map options available collapsed');
+  await page.getByRole('button',{name:/Show all .* locations/}).click();
+  assert.ok(await page.locator('.compact-source').count()>3,'Expanded location list shows all');
+  await page.getByRole('button',{name:'Show fewer'}).click();
+  assert.equal(await page.locator('.compact-source').count(),3,'Location list collapses');
   await page.locator('button.chip').filter({hasText:'North'}).first().click();
 
   await page.getByRole('button',{name:'Zoom in'}).click();
@@ -180,8 +204,8 @@ try {
    await page.evaluate(()=>{region='North';northSubmap='Caldera';tab='map';draw()});
    assert.deepEqual(await page.evaluate(()=>mapRelevantSources('North').map(d=>d.id)),[60,69],'Forge guide only includes its two bush walnuts');
    assert.equal(await page.evaluate(()=>mapRelevantActivities('North').length),0,'No unrelated North activity counters in Forge');
-   const forgePanel=page.locator('.panel').filter({has:page.getByText('Wiki destination guide')});
-   assert.equal(await forgePanel.locator('.stack > button').count(),2,'Forge destination guide is compact');
+   const forgePanel=page.locator('.panel').filter({has:page.getByText('Walnut locations')});
+   assert.equal(await forgePanel.locator('.compact-source-list > button').count(),2,'Forge destination guide is compact');
    assert.ok(await page.getByRole('button',{name:'All North sources'}).isVisible(),'Full North checklist is still reachable');
    await page.getByRole('button',{name:'All North sources'}).click();
    assert.equal(await page.evaluate(()=>tab),'list');
@@ -195,7 +219,7 @@ try {
    assert.deepEqual(await page.evaluate(()=>mapRelevantActivities('South').map(d=>d.id)),[65]);
 
    // All dialogs should announce their own accessible heading, not a generic walnut label.
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    assert.equal(await page.getByRole('dialog').getAttribute('aria-labelledby'),'active-modal-heading');
    assert.equal(await page.getByRole('dialog').locator('#active-modal-heading').textContent(),'Farm profiles & backups');
    page.once('dialog',dialog=>dialog.accept('QA Test Farm'));
@@ -206,17 +230,17 @@ try {
    await page.getByRole('checkbox',{name:'Mark Jungle path bush collected'}).check();
    await page.keyboard.press('Escape');
    assert.equal(await page.evaluate(()=>collected()),1);
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    await page.getByRole('button',{name:'Switch',exact:true}).click();
    assert.equal(await page.evaluate(()=>farm().name),'My Farm');
    assert.equal(await page.evaluate(()=>collected()),0,'Farm profiles cannot share progress');
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    await page.getByRole('button',{name:'Switch',exact:true}).click();
    assert.equal(await page.evaluate(()=>farm().name),'QA Test Farm');
    assert.equal(await page.evaluate(()=>collected()),1);
 
    // Genuine browser download and file-input restore, not model-only simulated functions.
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    const [download]=await Promise.all([
      page.waitForEvent('download'),
      page.getByRole('button',{name:'Export all profiles'}).click()
@@ -230,13 +254,13 @@ try {
    await page.keyboard.press('Escape');
    await page.evaluate(()=>updateCount(3,0));
    assert.equal(await page.evaluate(()=>collected()),0);
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    page.once('dialog',dialog=>dialog.accept());
    await page.locator('#backupinput').setInputFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
    await page.waitForFunction(()=>collected()===1);
    assert.equal(await page.evaluate(()=>store.farms.length),2,'Import restores farm list');
    const snapshot=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
-   await page.getByRole('button',{name:'Switch / Manage'}).click();
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    await page.locator('#backupinput').setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('{"app":"walnut-companion","version":3,"farms":[]}')});
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),snapshot,'Invalid backup preserves progress');
    await page.keyboard.press('Escape');
