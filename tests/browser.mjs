@@ -172,7 +172,7 @@ try {
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'Caldera has two Forge pins');
   await captureMap(page,'forge-'+width+'.png');
   await page.locator('button.chip').filter({hasText:'Overview'}).first().click();
-  await page.locator('button.chip').filter({hasText:'South'}).first().click();
+  await page.locator('.actualmap-region[aria-label^="Open Island South"]').click();
   await page.getByRole('button',{name:'Pirate Cove',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=1,'Pirate Cove coordinate marker rendered');
   await captureMap(page,'pirate-cove-'+width+'.png');
