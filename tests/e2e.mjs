@@ -1,0 +1,164 @@
+// End-to-end application-model regression tests without external dependencies.
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(script,'inline application script exists');
+new vm.Script(script,{filename:'tracker.js'});
+const app=script.replace(/document\.getElementById\('tabs'\)\.addEventListener\([\s\S]*$/,'');
+assert.ok(app.length<script.length,'startup event hook stripped for Node tests');
+const storage=new Map();
+let confirmation=true,toastMessage='';
+const elems=new Map();
+function getEl(id){
+ if(!elems.has(id))elems.set(id,{innerHTML:'',textContent:'',style:{},classList:{toggle(){}},clientWidth:360,clientHeight:360,getBoundingClientRect(){return {left:0,top:0}}});
+ return elems.get(id);
+}
+const context=vm.createContext({
+ localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},
+ document:{getElementById:getEl,querySelectorAll:()=>[],querySelector:()=>null},
+ window:{scrollTo(){}},console,
+ setTimeout:()=>1,clearTimeout(){},confirm:()=>confirmation,
+ prompt:()=>null, Date, Blob, URL:{createObjectURL:()=>'',revokeObjectURL(){}},
+});
+vm.runInContext(app,context,{filename:'tracker.js'});
+const run=(code)=>vm.runInContext(code,context);
+const sources=run('SOURCES');
+const upgrades=run('UPGRADES');
+const clone=v=>JSON.parse(JSON.stringify(v));
+const fresh=()=>run("store={farms:[makeFarm('My Farm')],current:0};selected=null;tab='map';region='All';southSubmap='South';filter='remaining';method='all';query='';draw()");
+assert.equal(sources.length,69);
+assert.equal(sources.reduce((n,d)=>n+d.count,0),130);
+assert.equal(upgrades.length,11);
+assert.equal(upgrades.reduce((n,d)=>n+d.cost,0),116);
+
+// Every source can be marked and unmarked, with hard limits and exact total reconciliation.
+fresh();
+for(const d of sources){run(`updateCount(${d.id},999)`);assert.equal(run(`n(byId[${d.id}])`),d.count);}
+assert.equal(run('collected()'),130);
+for(const d of sources){run(`updateCount(${d.id},-2)`);assert.equal(run(`n(byId[${d.id}])`),0);}
+assert.equal(run('collected()'),0);
+run('updateCount(2,2.9)');
+assert.equal(run('n(byId[2])'),2,'fractional entries normalized');
+run('updateCount(2,Infinity)');
+assert.equal(run('n(byId[2])'),0,'invalid numeric values rejected');
+assert.ok(JSON.parse(storage.get('walnut-companion-v2')).farms.length===1,'progress saved to localStorage');
+
+// Every upgrade can be funded after full progress; prerequisites must be satisfied.
+fresh();
+for(const d of sources)run(`updateCount(${d.id},${d.count})`);
+for(const u of upgrades){
+ for(const req of u.requires)if(!upgrades.some(x=>x.id===req))run(`setFlag('${req}',true)`);
+}
+for(const u of upgrades)run(`updatePurchase('${u.id}',true)`);
+assert.equal(run('spent()'),116);
+assert.equal(run('balance()'),14);
+assert.ok(upgrades.every(u=>run(`has('${u.id}')`)));
+
+// Undo a prerequisite cascades to its dependent purchases, including grandchildren.
+run("updatePurchase('north',false)");
+for(const u of upgrades.filter(x=>x.id!=='north')){
+ if(['west','digsite','farmhouse','resort','trader','express','mailbox','obelisk','volcanobridge','volcanoexit'].includes(u.id))
+  assert.equal(run(`has('${u.id}')`),false,'dependent upgrade reversed: '+u.id);
+}
+assert.equal(run('spent()'),0);
+confirmation=false;
+run("updatePurchase('north',true)");
+assert.equal(run("has('north')"),false,'no implicit purchase when confirmation unavailable');
+confirmation=true;
+
+// Independent farm profiles never share progress or purchases.
+fresh();
+run("store.farms.push(makeFarm('Second Farm'));store.current=1;updateCount(2,5)");
+assert.equal(run('collected()'),5);
+run('store.current=0;draw()');
+assert.equal(run('collected()'),0);
+run('store.current=1;draw()');
+assert.equal(run('collected()'),5);
+
+// Export payload and roundtrip restore all meaningful persisted fields.
+run("farm().flags.rain=true;farm().skips[12]=true;farm().preps[29]=true;farm().hideDone=true;save()");
+const original=clone(run('backupData()'));
+const restored=clone(run('parseBackup(JSON.stringify(backupData()))'));
+assert.equal(restored.farms.length,2);
+assert.equal(restored.current,1);
+assert.equal(restored.farms[1].progress['2'],5);
+assert.equal(restored.farms[1].flags.rain,true);
+assert.equal(restored.farms[1].skips['12'],true);
+assert.equal(restored.farms[1].preps['29'],true);
+assert.equal(restored.farms[1].hideDone,true);
+assert.equal(original.app,'walnut-companion');
+assert.equal(original.version,2);
+
+// Invalid imports must be rejected before modifying any current profiles.
+const saved=storage.get('walnut-companion-v2');
+for(const invalid of [
+ '{"app":"walnut-companion","version":3,"farms":[{"name":"Oops"}]}',
+ '{"app":"walnut-companion","version":2,"farms":[null]}',
+ '{"app":"walnut-companion","version":2,"farms":[]}',
+ '{"app":"malicious","version":2,"farms":[{"name":"Oops"}]}',
+ 'invalid json',
+]){
+ assert.throws(()=>run(`parseBackup(${JSON.stringify(invalid)})`));
+ assert.equal(storage.get('walnut-companion-v2'),saved);
+}
+const poisoned=run('sanitizeFarm({name:"Clean",progress:{"2":99},purchases:{north:"true"},flags:{rain:"true"},skips:{"999":true,"12":true}})');
+assert.equal(poisoned.progress['2'],5);
+assert.equal(poisoned.purchases.north,undefined);
+assert.equal(poisoned.flags.rain,undefined);
+assert.equal(poisoned.skips['999'],undefined);
+assert.equal(poisoned.skips['12'],true);
+
+// Execute the asynchronous import function with actual file-like objects and confirm.
+const prior=JSON.stringify(restored);
+run("store={farms:[makeFarm('Temporary')],current:0};save()");
+await context.importBackup({text:async()=>prior});
+assert.equal(run('store.farms.length'),2);
+assert.equal(run('farm().name'),'Second Farm');
+const snapshot=storage.get('walnut-companion-v2');
+await context.importBackup({text:async()=>'{bad json'});
+assert.equal(storage.get('walnut-companion-v2'),snapshot);
+confirmation=false;
+await context.importBackup({text:async()=>prior});
+assert.equal(storage.get('walnut-companion-v2'),snapshot);
+confirmation=true;
+
+// Planner, prerequisite filtering, deferred sources and map navigation.
+fresh();
+assert.equal(run('route().length'),69);
+run("farm().skips[3]=true;save();draw()");
+assert.ok(!run('route().some(d=>d.id===3)'));
+run('delete farm().skips[3]');
+assert.ok(run('route().some(d=>d.id===3)'));
+assert.ok(run("missing(byId[63]).length")>=1,'Resort required before Southeast');
+run("openOnMap(63)");
+assert.equal(run('region'),'South');
+assert.equal(run('southSubmap'),'Southeast');
+assert.equal(run('tab'),'map');
+run("openOnMap(66)");
+assert.equal(run('southSubmap'),'PirateCove');
+run("openOnMap(34)");
+assert.equal(run('region'),'North');
+assert.equal(run('tab'),'map');
+run("changeRegion('West')");
+assert.equal(run('region'),'West');
+
+// Touch/zoom controls and cluster visibility exercised without physical Safari.
+const stage=getEl('regionalMapStage'),viewport=getEl('regionalMapViewport');
+run('mapZoom=1;zoomRegionalMap(1.5)');
+assert.ok(run('mapZoom')>1);
+assert.ok(stage.style.transform.includes('scale('));
+run('resetRegionalMap()');
+assert.equal(run('mapZoom'),1);
+run("region='North';mapZoom=1");
+const normal=run("verifiedMapPins('North')");
+assert.ok(normal.includes('detail(')||normal.includes('openMapGroup('));
+run('mapZoom=4');
+const expanded=run("verifiedMapPins('North')");
+assert.ok((expanded.match(/openMapGroup/g)||[]).length<=(normal.match(/openMapGroup/g)||[]).length);
+assert.ok(/viewport-fit=cover/.test(html)||/name="viewport"/.test(html),'iPhone viewport configured');
+assert.ok(/touch-action:none/.test(html),'Touch gestures scoped to map');
+assert.ok(/max-width:390px/.test(html),'Narrow-screen style rules present');
+console.log('PASS: E2E 69 sources / 130 walnuts; 11 upgrades; farm isolation; backup roundtrip/rejection; planner; maps; mobile contracts');
