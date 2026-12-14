@@ -27,7 +27,8 @@ try {
 
   await page.locator('button.chip').filter({hasText:'North'}).first().click();
   await page.waitForSelector('#regionalMapViewport');
-  assert.ok(await page.locator('.detail-map-pin').count()>=15,'North pins rendered');
+  assert.equal(await page.evaluate(()=>SOURCES.filter(d=>d.verifiedPin?.map==='North').length),16,'Sixteen underlying North coordinates');
+  assert.ok(await page.locator('.detail-map-pin').count()>=5,'Clickable North markers/clusters rendered');
   await page.locator('.detail-map-pin').first().click();
   assert.ok(await page.getByRole('dialog').isVisible(),'Pin opens detail modal');
   await page.getByRole('dialog').locator('button').first().click();
