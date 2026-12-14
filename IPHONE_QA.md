@@ -1,0 +1,18 @@
+# Golden Walnut Tracker — Physical iPhone Acceptance Checklist
+
+The repository's **Mobile Browser QA** workflow exercises 320, 390, and 402 px Chromium mobile emulation. It is *not* a substitute for physical Safari, iOS PWA, or VoiceOver testing.
+
+On an actual iPhone, open **https://commodore84.github.io/golden-walnut-tracker/** in Safari (or launch the previously installed Home Screen icon). Use a test farm or export an existing backup first so progress does not get overwritten.
+
+1. **Initial layout:** No clipped content, unwanted sideways scroll, disappearing buttons or safe-area overlap in portrait. Check with Safari browser chrome visible and as Home Screen web app.
+2. **Maps and touch:** Open each of East, North, West, South, Southeast, Pirate Cove and Volcano Forge. Drag with one finger, pinch with two, zoom out/in and reset. Look for dropped frames, accidental page movement and unusable clusters.
+3. **Walnut pins:** Tap an isolated pin and a numbered cluster. The proper source guide should open; dismiss with X or by tapping outside. Verify the map has not lost its position unexpectedly.
+4. **Completion and reversals:** Mark a 1-walnut bush collected, a 3-walnut puzzle (Banana Shrine) and an activity counter. The total must change by 1, 3 and the selected activity increment. Reverse these changes and confirm totals return.
+5. **Persistence:** In a test farm, mark one walnut, close/reopen Safari or the PWA, and verify the value survives. Switch between two test farm profiles and check they do not share progress.
+6. **Guide screenshots:** Open the Wiki image previews and links in East, North, West and South. Confirm the images load on Wi-Fi and cellular; if not, confirm the original Wiki link and mapped tile grid remain usable.
+7. **Backup:** Export both farm profiles and import the resulting JSON into a *separate test environment*. Confirm progress and purchases restore without resetting the wrong farm.
+8. **Accessibility:** With VoiceOver enabled, navigate region selectors, open a walnut, check its collection box and close its dialog. The Close control, collected state, activity counters and map pin actions must be understandable aloud. External links should be identifiable.
+9. **Rotation and system text:** Check enlarged text and landscape briefly. The portrait layout is primary, but critical controls should remain reachable.
+10. **Final screenshot/report:** For any defect, capture a screenshot, note the region, farm-profile state, actions, device model, iOS version, and whether Safari or installed PWA was used.
+
+All tests above are manual. Do not assume they have passed until run on an actual iPhone. Detailed coordinate and evidence status is in [MAP_CALIBRATION.md](./MAP_CALIBRATION.md).
