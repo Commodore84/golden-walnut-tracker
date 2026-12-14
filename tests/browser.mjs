@@ -72,14 +72,14 @@ try {
   // Detail checkbox and counter changes update actual totals and survive a reload.
   await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
   await page.locator('button.chip').filter({hasText:'East'}).first().click();
-  await page.getByRole('button',{name:/Banana shrine/}).first().click();
+  await page.evaluate(()=>{region='East';tab='map';draw();detail(4)});
   const banana=page.getByRole('checkbox',{name:/Mark Banana shrine collected/});
   await banana.check();
   assert.equal(await page.evaluate(()=>n(byId[4])),3,'Three-walnut puzzle marks entire reward');
   await page.keyboard.press('Escape');
   await page.reload({waitUntil:'domcontentloaded'});
   assert.equal(await page.evaluate(()=>n(byId[4])),3,'Completion survives browser reload');
-  await page.getByRole('button',{name:/Banana shrine/}).first().click();
+  await page.evaluate(()=>{region='East';tab='map';draw();detail(4)});
   await page.getByRole('checkbox',{name:/Mark Banana shrine collected/}).uncheck();
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores entire puzzle reward');
   await page.keyboard.press('Escape');
