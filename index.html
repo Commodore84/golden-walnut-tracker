@@ -84,7 +84,7 @@ if(!store)store={farms:[makeFarm('My Farm')],current:0};
 let lastSavedSnapshot=JSON.stringify(store);
 const farm=()=>store.farms[store.current];const n=d=>safeInt(farm().progress[d.id],d.count);const collected=()=>SOURCES.reduce((a,d)=>a+n(d),0);const spent=()=>UPGRADES.reduce((a,u)=>a+(farm().purchases[u.id]?u.cost:0),0);const balance=()=>collected()-spent();const has=id=>!!farm().purchases[id];const ready=id=>!!farm().flags[id];
 function save(){
- if(storageRecoveryRaw!==null){toast('Saved data needs recovery. Download it or choose Start fresh.');return false}
+ if(storageRecoveryRaw!==null){store=JSON.parse(lastSavedSnapshot);toast('Saved data needs recovery. Download it or choose Start fresh.');return false}
  try{
   const serialized=JSON.stringify(store);
   localStorage.setItem(STORAGE_KEY,serialized);
