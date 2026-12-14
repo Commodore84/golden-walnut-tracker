@@ -78,5 +78,5 @@ const offline=await navigate(scope+'index.html');
 assert.equal(offline.status,200);
 assert.match(await offline.text(),/New version/,'Offline navigation serves updated shell');
 assert.equal(await navigate('https://another.test/index.html'),null,'Other origins are not intercepted');
-assert.equal(cached.has(scope+'walnut-icon-v20.png'),true,'Install asset remains cached offline');
+for(const name of ['walnut-tilted-180-v21.png','walnut-tilted-192-v21.png','walnut-tilted-512-v21.png'])assert.equal(cached.has(scope+name),true,name+' cached offline');
 console.log('PASS: PWA installation assets, PNG signature/dimensions, explicit worker activation, version cache replacement, online/offline navigation and isolated farm storage');
