@@ -11,6 +11,10 @@ permissions:
   contents: read
 jobs:
   mobile:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -19,13 +23,15 @@ jobs:
       - name: Install Playwright
         run: |
           npm install --no-save playwright@1.58.2
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ matrix.engine }}
       - name: Test mobile browser
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
         run: node tests/browser.mjs
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: golden-walnut-mobile-qa
+          name: golden-walnut-mobile-qa-${{ matrix.engine }}
           path: browser-qa/
           if-no-files-found: ignore
