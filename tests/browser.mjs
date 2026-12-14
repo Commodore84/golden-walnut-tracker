@@ -51,12 +51,12 @@ try {
   const touchZoom=await page.evaluate(()=>mapZoom);
   assert.ok(touchZoom>1,'Pinch gesture changes zoom');
 
-  await page.getByRole('button',{name:'Volcano Forge'}).click();
+  await page.getByRole('button',{name:'Volcano Forge',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'Caldera has two Forge pins');
   await page.screenshot({path:path.join(screenshotDir,'forge-'+width+'.png'),fullPage:true});
   await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
   await page.locator('button.chip').filter({hasText:'South'}).first().click();
-  await page.getByRole('button',{name:'Pirate Cove'}).click();
+  await page.getByRole('button',{name:'Pirate Cove',exact:true}).click();
   assert.ok(await page.locator('.detail-map-pin').count()>=1,'Pirate Cove coordinate marker rendered');
   await page.screenshot({path:path.join(screenshotDir,'pirate-cove-'+width+'.png'),fullPage:true});
   await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
