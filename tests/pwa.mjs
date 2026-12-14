@@ -24,8 +24,8 @@ const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','unrelated
 const expectedShell=['index.html','manifest.webmanifest','icon.svg','apple-touch-icon.png'].map(p=>scope+p);
 const cache={
  addAll:async urls=>{installed.push(...urls);for(const url of urls)cached.set(url,new Response('installed'))},
- match:async url=>cached.get(url)||null,
- put:async(url,response)=>{cached.set(url,response)}
+ match:async url=>cached.get(url)?.clone()||null,
+ put:async(url,response)=>{cached.set(url,response.clone())}
 };
 const sandbox={URL,Response,Promise,console,
  self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{claimCalls++}},skipWaiting:()=>{skipCalls++},addEventListener:(name,fn)=>listeners[name]=fn},
