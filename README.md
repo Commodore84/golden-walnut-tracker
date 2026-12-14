@@ -2,23 +2,23 @@
 
 An independent, unofficial companion for tracking all 130 Golden Walnuts on Ginger Island in *Stardew Valley*. Designed primarily for use alongside Nintendo Switch 2.
 
-## Current prototype
+## Current features
 
 The single-page HTML prototype includes:
-- Four selectable Ginger Island regions using externally referenced wiki maps
+- Regional Ginger Island maps with pinch zoom, pan, and verified-location markers (North, West, South, Southeast, Pirate Cove)
 - Location-based collection checklists and activity counters
 - Multiple named farm profiles and local browser persistence
 - Import/export backups
 - Parrot upgrade purchases, walnut spending, prerequisites, and route recommendations
-- Direct links to wiki guides and video walkthroughs
+- Wiki-hosted image previews for 58 walnut sources, with links to original Wiki pages and video walkthroughs
 
-**Current limitations:** Exact tile-level walnut map pins and in-app screenshot galleries are not yet verified or complete. Some map images require internet access. The route planner is heuristic, not a verified shortest-path algorithm.
+**Current limitations:** 35 location sources have cross-referenced tile-coordinate pins; other locations remain in the written guide where exact placements are not substantiated. Some Wiki-hosted maps and image previews require internet access. The route planner is heuristic, not a verified shortest-path algorithm. iPhone Safari touch behavior has not been tested on physical hardware.
 
 ## Hosting
 
 GitHub Pages can serve the app directly from `index.html` at the root of the `main` branch. No Vercel service, backend, API keys, or database is needed.
 
-To publish: **Settings → Pages → Build and deployment → Deploy from a branch → main → /(root)**.
+The repository's GitHub Actions workflow checks `tests/smoke.mjs` and `tests/e2e.mjs` before deploying GitHub Pages. The public app is at https://commodore84.github.io/golden-walnut-tracker/.
 
 ## Copyright and attribution
 
@@ -27,3 +27,10 @@ This is a fan-made companion and is not affiliated with or endorsed by Concerned
 ## Progress storage
 
 Progress lives in each browser's local storage. Back up before clearing browser data or moving devices. There is no automatic synchronization between devices.
+
+## Testing
+
+- `node tests/smoke.mjs`: source totals, prerequisite and map-data checks.
+- `node tests/e2e.mjs`: all 69 walnut source limits, 11 upgrades and dependent reversals, isolated farm profiles, JSON backup import/export, planner, submaps, and zoom model tests.
+- GitHub Pages will not deploy when either test fails.
+- Browser- or device-level visual QA is still needed for Safari, especially pinch/pan smoothness, image loading, and small-screen layout.
