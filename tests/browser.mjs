@@ -59,6 +59,32 @@ try {
   assert.ok(await page.getByRole('dialog').isVisible(),'Pin opens detail modal');
   await page.getByRole('dialog').locator('button').first().click();
 
+  // Keyboard access: dialog receives focus and Escape returns to its originating map marker.
+  const entry=page.locator('.detail-map-pin').first();
+  await entry.focus();
+  await entry.press('Enter');
+  assert.ok(await page.getByRole('dialog').isVisible(),'Keyboard activates map location');
+  assert.equal(await page.getByRole('dialog').evaluate(el=>document.activeElement===el),true,'Modal receives keyboard focus');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('dialog').count(),0,'Escape closes the detail dialog');
+  assert.equal(await entry.evaluate(el=>document.activeElement===el),true,'Focus returns to the source pin');
+
+  // Detail checkbox and counter changes update actual totals and survive a reload.
+  await page.locator('button.chip').filter({hasText:'Island overview'}).first().click();
+  await page.locator('button.chip').filter({hasText:'East'}).first().click();
+  await page.getByRole('button',{name:/Banana shrine/}).first().click();
+  const banana=page.getByRole('checkbox',{name:/Mark Banana shrine collected/});
+  await banana.check();
+  assert.equal(await page.evaluate(()=>n(byId[4])),3,'Three-walnut puzzle marks entire reward');
+  await page.keyboard.press('Escape');
+  await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(await page.evaluate(()=>n(byId[4])),3,'Completion survives browser reload');
+  await page.getByRole('button',{name:/Banana shrine/}).first().click();
+  await page.getByRole('checkbox',{name:/Mark Banana shrine collected/}).uncheck();
+  assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores entire puzzle reward');
+  await page.keyboard.press('Escape');
+  await page.locator('button.chip').filter({hasText:'North'}).first().click();
+
   await page.getByRole('button',{name:'Zoom in'}).click();
   const scale=await page.locator('#regionalMapStage').evaluate(el=>el.style.transform);
   assert.ok(scale.includes('scale(1.5)'),'Zoom in transforms stage');
