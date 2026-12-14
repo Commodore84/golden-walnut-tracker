@@ -31,3 +31,16 @@ GitHub Actions runs Chromium and WebKit separately at the three supported phone 
 6. Verify status bar safe areas, browser chrome, native pinch scrolling and VoiceOver on physical iOS; Playwright WebKit on Linux is not a physical Safari test.
 
 **Run 11 result:** Linux Playwright WebKit throws an internal error during offline navigation even after its service worker has cached the app shell. Browser automation therefore verifies WebKit cached resources and offline edits only; verify actual Home Screen cold startup on a physical iPhone before relying on it.
+
+## Run 13 — PWA upgrade acceptance on a physical iPhone (not yet completed)
+
+Use a test farm and export a complete JSON backup before beginning. Do **not** clear website data, uninstall an existing PWA, or delete farm profiles merely to test upgrades.
+
+1. **Published installation assets:** In Safari, use Share → Add to Home Screen. Check that the walnut icon, “Walnut Tracker” title, and standalone launch appear correctly. Test both light and dark Home Screen appearances. This step requires physical iOS.
+2. **Existing installation upgrade:** On an already-installed app, navigate online, then resume after a new release. If an update is waiting, verify the “Tracker update ready” message. Choose **Update app** and confirm the active farm, marked walnuts, and purchased upgrades are preserved; no involuntary reload should occur.
+3. **Offline cold launch:** After an online visit, turn on Airplane Mode with Wi-Fi off, fully close and relaunch the Home Screen app. Confirm the tracker starts, farm progress remains, and Wiki imagery falls back to the schematic tile grid. Linux WebKit cannot certify this test.
+4. **Offline edits and reconnection:** Mark a walnut offline, close and relaunch if possible, then reconnect. Verify the edit persists and that Wiki artwork returns without losing saved progress.
+5. **Storage warning:** If storage is unavailable, ensure the notice clearly explains that the attempted edit was reverted, identifies backup/export, and does not falsely claim progress saved. Do not deliberately clear real user data to simulate a quota failure.
+6. **Native interface:** Check Dynamic Island/status-bar overlap, Safari vs Home Screen storage separation, VoiceOver announcements, map gestures and pinch, 320/390/402-width approximations, and safe-area layout on an actual device.
+
+**Automated Run 13 finding:** Commit ff420e29697c46289305b91215647027d5a61d5a passed GitHub Pages, Chromium and Linux WebKit QA. All eight Wiki maps and 53 Wiki previews loaded in both browser jobs. Linux WebKit verified offline edits and cached assets but did not verify fresh offline navigation because of a Playwright engine error. The new automated cache-lifecycle tests are model-level checks and cannot replace actual installation/upgrade testing on iOS.

@@ -42,3 +42,7 @@ Open the tracker once while online before using it without connectivity. A scope
 ## Run 12B PWA upgrades
 
 Versioned shell caching now offers an explicit **Update app** control when an updated worker is waiting, and checks for updates when connectivity returns or the app regains focus. The application cache is separate from farm progress in localStorage. Android-compatible SVG and 180px PNG installation icons are supplied; a PNG Apple touch icon is referenced for iOS. Browser storage can still be evicted; export backups before reinstalling or clearing website data. Physical iPhone Home Screen icon rendering, installation, offline cold launch, and VoiceOver require device testing.
+
+## Run 13 release acceptance
+
+The Run 12B exact SHA ff420e29697c46289305b91215647027d5a61d5a passed publishing, Chromium and WebKit mobile QA, including emulated offline use and browser persistence. The Linux WebKit offline cold-launch limitation remains; see [IPHONE_QA.md](./IPHONE_QA.md) for native acceptance steps. The PWA contract suite now verifies install assets, actual PNG dimensions, explicit worker activation, replacement of obsolete shell caches, network-first app upgrades and offline fallback without clearing local farm saves.
