@@ -104,13 +104,17 @@ try {
    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-50,y},{x:x+50,y}]});
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }else{
-   // Chromium CDP is not available in WebKit. Dispatch standards-based multitouch
-   // events through WebKit to verify the same app gesture handlers.
+   // CDP does not work in WebKit. Dispatch touch-shaped DOM events to exercise
+   // the app's WebKit event handlers, not native multitouch hardware behavior.
    await page.locator('#regionalMapViewport').evaluate((el,xy)=>{
-    const point=(id,x)=>new Touch({identifier:id,target:el,clientX:x,clientY:xy.y,screenX:x,screenY:xy.y,pageX:x,pageY:xy.y});
+    const point=(id,x)=>({identifier:id,target:el,clientX:x,clientY:xy.y,screenX:x,screenY:xy.y,pageX:x,pageY:xy.y});
     const fire=(type,dist)=>{
      const touches=type==='touchend'?[]:[point(1,xy.x-dist),point(2,xy.x+dist)];
-     el.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,touches,targetTouches:touches,changedTouches:touches}));
+     const event=new Event(type,{bubbles:true,cancelable:true});
+     Object.defineProperty(event,'touches',{value:touches});
+     Object.defineProperty(event,'targetTouches',{value:touches});
+     Object.defineProperty(event,'changedTouches',{value:touches});
+     el.dispatchEvent(event);
     };
     fire('touchstart',20);fire('touchmove',50);fire('touchend',50);
    },{x,y});
