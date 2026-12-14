@@ -1,6 +1,6 @@
 # Golden Walnut Tracker — Physical iPhone Acceptance Checklist
 
-The repository's **Mobile Browser QA** workflow exercises 320, 390, and 402 px Chromium mobile emulation. It is *not* a substitute for physical Safari, iOS PWA, or VoiceOver testing.
+The repository's **Mobile Browser QA** workflow exercises 320, 390, and 402 px Chromium and WebKit mobile emulation. It is *not* a substitute for physical Safari, iOS PWA, or VoiceOver testing.
 
 On an actual iPhone, open **https://commodore84.github.io/golden-walnut-tracker/** in Safari (or launch the previously installed Home Screen icon). Use a test farm or export an existing backup first so progress does not get overwritten.
 
@@ -16,3 +16,7 @@ On an actual iPhone, open **https://commodore84.github.io/golden-walnut-tracker/
 10. **Final screenshot/report:** For any defect, capture a screenshot, note the region, farm-profile state, actions, device model, iOS version, and whether Safari or installed PWA was used.
 
 All tests above are manual. Do not assume they have passed until run on an actual iPhone. Detailed coordinate and evidence status is in [MAP_CALIBRATION.md](./MAP_CALIBRATION.md).
+
+## Cross-browser automated coverage
+
+GitHub Actions runs Chromium and WebKit separately at the three supported phone widths. Both exercise walnut completion and undo, farm isolation, backup download/import and invalid-backup protection, map navigation, accessible dialog focus, Wiki assets and image fallbacks. Chromium checks emulated multitouch input; Linux WebKit checks the app gesture handlers with synthetic touch-shaped DOM events, not native iOS hardware. Screenshots are attached to the two browser jobs. These checks do not establish iOS safe-area insets, native pinch quality, Home Screen PWA storage behavior, or VoiceOver compatibility.
