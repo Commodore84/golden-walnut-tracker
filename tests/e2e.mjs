@@ -10,14 +10,14 @@ new vm.Script(script,{filename:'tracker.js'});
 const app=script.replace(/document\.getElementById\('tabs'\)\.addEventListener\([\s\S]*$/,'');
 assert.ok(app.length<script.length,'startup event hook stripped for Node tests');
 const storage=new Map();
-let confirmation=true,toastMessage='';
+let confirmation=true,toastMessage='',writeFails=false;
 const elems=new Map();
 function getEl(id){
  if(!elems.has(id))elems.set(id,{innerHTML:'',textContent:'',style:{},classList:{toggle(){}},clientWidth:360,clientHeight:360,getBoundingClientRect(){return {left:0,top:0}}});
  return elems.get(id);
 }
 const context=vm.createContext({
- localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},
+ localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>{if(writeFails)throw Error('QuotaExceededError');storage.set(k,String(v))}},
  document:{getElementById:getEl,querySelectorAll:()=>[],querySelector:()=>null},
  window:{scrollTo(){}},console,
  setTimeout:()=>1,clearTimeout(){},confirm:()=>confirmation,
@@ -198,4 +198,35 @@ assert.ok((expanded.match(/openMapGroup/g)||[]).length<=(normal.match(/openMapGr
 assert.ok(/viewport-fit=cover/.test(html)||/name="viewport"/.test(html),'iPhone viewport configured');
 assert.ok(/touch-action:none/.test(html),'Touch gestures scoped to map');
 assert.ok(/max-width:390px/.test(html),'Narrow-screen style rules present');
+// Failed storage writes must not create fake progress or report a successful import.
+fresh();run('save()');
+const persistedBeforeFailure=storage.get('walnut-companion-v2');
+writeFails=true;
+run('updateCount(3,1)');
+assert.equal(run('collected()'),0,'Failed save rolls back progress immediately');
+assert.equal(storage.get('walnut-companion-v2'),persistedBeforeFailure,'Failed write leaves persistent data intact');
+assert.equal(run('storageHealth'),'unavailable');
+await context.importBackup({text:async()=>JSON.stringify(original)});
+assert.equal(storage.get('walnut-companion-v2'),persistedBeforeFailure,'Failed import does not overwrite storage');
+assert.equal(run('collected()'),0,'Failed import rolls back the in-memory farm');
+writeFails=false;
+assert.equal(run('save()'),true,'Saving resumes when storage becomes available');
+assert.equal(run('storageHealth'),'ok');
+
+// Invalid saved JSON must not be silently destroyed on startup or later writes.
+let overwrites=0;
+const corruptStorage='{unreadable-user-progress';
+const badContext=vm.createContext({
+ localStorage:{getItem:()=>corruptStorage,setItem:()=>{overwrites++}},
+ document:{getElementById:getEl,querySelectorAll:()=>[],querySelector:()=>null},
+ window:{scrollTo(){}},console,setTimeout:()=>1,clearTimeout:()=>{},
+ confirm:()=>true,Date,Blob,URL:{createObjectURL:()=>'',revokeObjectURL(){}},
+});
+vm.runInContext(app,badContext,{filename:'tracker-corrupt.js'});
+assert.equal(vm.runInContext('storageHealth',badContext),'corrupt');
+assert.equal(vm.runInContext('storageRecoveryRaw',badContext),corruptStorage);
+assert.equal(vm.runInContext('save()',badContext),false);
+assert.equal(overwrites,0,'Corrupted local save is protected from automatic overwrite');
+assert.ok(vm.runInContext('stats()',badContext).includes('Download unreadable save'),'Recovery UI is visible');
+
 console.log('PASS: E2E 69 sources / 130 walnuts; 11 upgrades; farm isolation; backup roundtrip/rejection; planner; maps; mobile contracts');
