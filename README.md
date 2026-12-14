@@ -33,4 +33,4 @@ Progress lives in each browser's local storage. Back up before clearing browser 
 - `node tests/smoke.mjs`: source totals, prerequisite and map-data checks.
 - `node tests/e2e.mjs`: all 69 walnut source limits, 11 upgrades and dependent reversals, isolated farm profiles, JSON backup import/export, planner, submaps, and zoom model tests.
 - GitHub Pages will not deploy when either test fails.
-- `.github/workflows/browser-qa.yml` runs Chromium mobile emulation at 320, 390, and 402 CSS pixels; checks touch gestures, zoom, region switches, image loading and fallbacks; and uploads screenshots. This does **not** replace physical iPhone Safari QA.
+- `.github/workflows/browser-qa.yml` runs **Chromium and WebKit** mobile emulation at 320, 390, and 402 CSS pixels; checks map gestures, zoom, region switches, image loading/fallbacks, completion controls, farm switching, and actual JSON download/import. Each engine uploads its own screenshots. Chromium uses emulated two-finger input; the WebKit runner tests touch handlers with synthetic DOM events because native hardware multitouch is unavailable. These tests do **not** replace physical iPhone Safari, PWA, or VoiceOver QA.
