@@ -38,3 +38,7 @@ Open the tracker once while online before using it without connectivity. A scope
 - `node tests/e2e.mjs`: all 69 walnut source limits, 11 upgrades and dependent reversals, isolated farm profiles, JSON backup import/export, planner, submaps, and zoom model tests.
 - GitHub Pages will not deploy when either test fails.
 - `.github/workflows/browser-qa.yml` runs **Chromium and WebKit** mobile emulation at 320, 390, and 402 CSS pixels; checks map gestures, zoom, region switches, image loading/fallbacks, completion controls, farm switching, and actual JSON download/import. Each engine uploads its own screenshots. Chromium uses emulated two-finger input; the WebKit runner tests touch handlers with synthetic DOM events because native hardware multitouch is unavailable. These tests do **not** replace physical iPhone Safari, PWA, or VoiceOver QA.
+
+## Run 12B PWA upgrades
+
+Versioned shell caching now offers an explicit **Update app** control when an updated worker is waiting, and checks for updates when connectivity returns or the app regains focus. The application cache is separate from farm progress in localStorage. Android-compatible SVG and 180px PNG installation icons are supplied; a PNG Apple touch icon is referenced for iOS. Browser storage can still be evicted; export backups before reinstalling or clearing website data. Physical iPhone Home Screen icon rendering, installation, offline cold launch, and VoiceOver require device testing.

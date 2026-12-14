@@ -10,7 +10,7 @@ const engine=process.env.QA_ENGINE||'chromium';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const allowed=new Map([
  ['/', ['index.html','text/html']],['/index.html',['index.html','text/html']],
- ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']],['/icon.svg',['icon.svg','image/svg+xml']]
+ ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']],['/icon.svg',['icon.svg','image/svg+xml']],['/apple-touch-icon.png',['apple-touch-icon.png','image/png']]
 ]);
 const server=createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;

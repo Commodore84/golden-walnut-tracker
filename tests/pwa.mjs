@@ -4,7 +4,7 @@ import vm from 'node:vm';
 const at=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=at('index.html'),manifest=JSON.parse(at('manifest.webmanifest')),sw=at('sw.js');
 assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'./index.html');assert.equal(manifest.scope,'./');
-assert.ok(manifest.icons.length);assert.ok(manifest.icons.every(icon=>at(icon.src.replace('./','')).includes('<svg')));
+assert.ok(manifest.icons.some(icon=>icon.type==='image/svg+xml'));assert.ok(manifest.icons.some(icon=>icon.type==='image/png'&&icon.sizes==='180x180'));
 assert.match(html,/apple-mobile-web-app-capable/);assert.match(html,/apple-touch-icon/);
 assert.match(html,/updateViaCache:'none'/);assert.match(html,/visibilitychange/);assert.match(html,/addEventListener\('online',check\)/);
 assert.match(html,/Update app/);assert.match(html,/change reverted/);assert.match(html,/Progress is not saving/);

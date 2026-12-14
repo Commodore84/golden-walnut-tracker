@@ -10,6 +10,7 @@ on:
       - sw.js
       - manifest.webmanifest
       - icon.svg
+      - apple-touch-icon.png
       - tests/pwa.mjs
       - .github/workflows/browser-qa.yml
 permissions:
