@@ -65,8 +65,8 @@ for(const u of upgrades.filter(x=>x.id!=='north')){
 }
 assert.equal(run('spent()'),0);
 confirmation=false;
-run("updatePurchase('north',true)");
-assert.equal(run("has('north')"),false,'no implicit purchase when confirmation unavailable');
+run("purchaseDialog('north')");
+assert.equal(run("has('north')"),false,'purchase dialog respects declined confirmation');
 confirmation=true;
 
 // Independent farm profiles never share progress or purchases.
