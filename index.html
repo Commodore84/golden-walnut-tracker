@@ -13,6 +13,13 @@
 .actualmap-region .region-name{font-size:13px}
 .actualmap-region .region-count{font-size:10px}
 .actual-detail-wrap{max-height:69dvh;overflow:auto;border-radius:14px;border:1px solid #527b6d;background:#183f34}
+.detail-map-viewport{position:relative;width:100%;overflow:hidden;border-radius:10px;touch-action:none;user-select:none;background:#173b36}
+.detail-map-stage{position:relative;transform-origin:0 0;will-change:transform}
+.detail-map-controls{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:8px 0}
+.detail-map-controls .btn{min-width:38px}
+.detail-map-pins{position:absolute;inset:0;pointer-events:none}
+.detail-map-pin{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border-radius:50%;background:#e7b63f;color:#241d0a;border:2px solid #fff4b8;min-width:25px;min-height:25px;font-weight:800}
+.detail-map-pin.done{background:#6e8177;color:white;opacity:.7}
 .detail-image-shell{position:relative;width:100%;min-height:180px}
 .detail-map-image{width:100%;height:auto;display:block;image-rendering:pixelated}
 .map-missing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#264f4a;padding:20px;font-size:13px}
@@ -46,7 +53,7 @@ function stats(){let c=collected(),s=spent();return `<div class="statrow"><div c
 function draw(){document.getElementById('farmLabel').textContent=farm().name;document.getElementById('stats').innerHTML=stats();document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.getElementById('body').innerHTML=tab==='map'?mapView():tab==='plan'?planView():tab==='activities'?activityView():listView()}
 function regionCount(r){let ds=SOURCES.filter(d=>d.region===r);return [ds.reduce((a,d)=>a+n(d),0),ds.reduce((a,d)=>a+d.count,0)]}
 function regionChoices(){return `<div class="controls" style="margin:10px 0">${['All','East','North','West','South'].map(r=>`<button class="chip ${r===region?'active':''}" onclick="changeRegion('${r}')">${r==='All'?'Island overview':r}</button>`).join('')}</div>`}
-function changeRegion(r){region=r;zoom=1;draw();window.scrollTo({top:0,behavior:'instant'})}
+function changeRegion(r){region=r;zoom=1;resetMapTransform();draw();window.scrollTo({top:0,behavior:'instant'})}
 const MAP_IMAGES={
  overview:'https://stardewvalleywiki.com/mediawiki/images/en/4/47/Ginger_Island_Map.png',
  North:'https://stardewvalleywiki.com/mediawiki/images/en/f/ff/Ginger_Island_North.png',
@@ -80,12 +87,24 @@ function verifiedRegionGuide(r){
  return '<div class="panel"><div class="row"><b>Wiki destination guide</b><span class="badge">'+ds.length+' sources · '+total+' walnuts</span></div><p class="small muted">Choose a documented location below to open its directions, evidence image links and collection control. These are verified place descriptions, not pixel-calibrated map pins.</p><div class="stack">'+ds.map(d=>'<button class="btn ghost" style="text-align:left;white-space:normal;width:100%;display:block" onclick="detail('+d.id+')"><div class="row"><b>'+esc(d.title)+'</b><span class="qty">'+n(d)+'/'+d.count+'</span></div><div class="small muted">'+esc(d.locationNote||d.detail)+'</div></button>').join('')+'</div></div>';
 }
 function openOnMap(id){
- const d=byId[id];if(!d)return;region=d.region;tab='map';draw();
+ const d=byId[id];if(!d)return;region=d.region;tab='map';resetMapTransform();draw();
  if(typeof window!=='undefined'&&window.scrollTo)window.scrollTo({top:0,behavior:'instant'});
  detail(id);
 }
+let mapZoom=1,mapOffsetX=0,mapOffsetY=0,mapTouch=null;
+function resetMapTransform(){mapZoom=1;mapOffsetX=0;mapOffsetY=0;mapTouch=null}
+function renderMapTransform(){const el=document.getElementById('regionalMapStage');if(el)el.style.transform='translate('+mapOffsetX+'px,'+mapOffsetY+'px) scale('+mapZoom+')'}
+function zoomRegionalMap(factor){const el=document.getElementById('regionalMapViewport');if(!el)return;const cx=el.clientWidth/2,cy=el.clientHeight/2;const z=Math.max(1,Math.min(4,mapZoom*factor));const scale=z/mapZoom;mapOffsetX=cx-(cx-mapOffsetX)*scale;mapOffsetY=cy-(cy-mapOffsetY)*scale;mapZoom=z;clampMapOffset();renderMapTransform()}
+function clampMapOffset(){const el=document.getElementById('regionalMapViewport');if(!el)return;const w=el.clientWidth,h=el.clientHeight;mapOffsetX=Math.max(w*(1-mapZoom),Math.min(0,mapOffsetX));mapOffsetY=Math.max(h*(1-mapZoom),Math.min(0,mapOffsetY))}
+function resetRegionalMap(){resetMapTransform();renderMapTransform()}
+function mapDistance(a,b){return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function mapMid(a,b){return {x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}}
+function mapTouchStart(e){if(!e.touches.length)return;const r=e.currentTarget.getBoundingClientRect();const a=e.touches[0],b=e.touches[1];mapTouch={count:e.touches.length,x:a.clientX,y:a.clientY,dist:b?mapDistance(a,b):0,zoom:mapZoom,ox:mapOffsetX,oy:mapOffsetY,mid:b?mapMid(a,b):null,rect:r}}
+function mapTouchMove(e){if(!mapTouch||!e.touches.length)return;e.preventDefault();const a=e.touches[0],b=e.touches[1];if(b&&mapTouch.count>1&&mapTouch.mid){const mid=mapMid(a,b),z=Math.max(1,Math.min(4,mapTouch.zoom*mapDistance(a,b)/Math.max(1,mapTouch.dist)));const scale=z/mapTouch.zoom;const px=mapTouch.mid.x-mapTouch.rect.left,py=mapTouch.mid.y-mapTouch.rect.top;mapZoom=z;mapOffsetX=px-(px-mapTouch.ox)*scale+(mid.x-mapTouch.mid.x);mapOffsetY=py-(py-mapTouch.oy)*scale+(mid.y-mapTouch.mid.y)}else if(!b&&mapTouch.count===1){mapOffsetX=mapTouch.ox+a.clientX-mapTouch.x;mapOffsetY=mapTouch.oy+a.clientY-mapTouch.y}clampMapOffset();renderMapTransform()}
+function mapTouchEnd(e){if(!e.touches.length){mapTouch=null;return}mapTouchStart(e)}
+function verifiedMapPins(r){return SOURCES.filter(d=>d.region===r&&d.type==='location'&&d.verifiedPin&&d.verifiedPin.map===r&&d.verifiedPin.status==='reviewed'&&Number.isFinite(d.verifiedPin.x)&&Number.isFinite(d.verifiedPin.y)&&d.verifiedPin.x>=0&&d.verifiedPin.x<=100&&d.verifiedPin.y>=0&&d.verifiedPin.y<=100&&(!farm().hideDone||n(d)<d.count)).map(d=>'<button class="detail-map-pin '+(n(d)===d.count?'done':'')+'" style="left:'+d.verifiedPin.x+'%;top:'+d.verifiedPin.y+'%" onclick="detail('+d.id+')" aria-label="'+esc(d.title)+'" title="'+esc(d.title)+'">•</button>').join('')}
 function regionMapView(){const [done,total]=regionCount(region);const activity=SOURCES.filter(d=>d.region===region&&d.type==='activity');return `<div class="row"><h2>${region} · ${done}/${total}</h2><button class="btn sm" onclick="changeRegion('All')">← Overview</button></div>
- <div class="actual-detail-wrap"><div class="detail-image-shell"><img class="detail-map-image" src="${MAP_IMAGES[region]}" alt="Actual in-game Island ${region} area map" onerror="mapImageError(this,'${region}')"><div class="map-missing" hidden>The regional image did not load. <a href="${WIKI_MAP_PAGES[region]}" rel="noopener" target="_blank">View the map on the Wiki ↗</a></div>${activity.length?`<button class="map-activity-button" onclick="activityGroup('${region}')" aria-label="Open Island ${region} activity counters">◈ Activities <span class="hint">${activity.reduce((a,d)=>a+d.count-n(d),0)} walnuts remaining · ${activity.length} sources</span></button>`:''}</div></div>
+ <div class="actual-detail-wrap"><div class="detail-map-viewport" id="regionalMapViewport" ontouchstart="mapTouchStart(event)" ontouchmove="mapTouchMove(event)" ontouchend="mapTouchEnd(event)" ontouchcancel="mapTouchEnd(event)"><div class="detail-map-stage" id="regionalMapStage"><div class="detail-image-shell"><img class="detail-map-image" src="${MAP_IMAGES[region]}" alt="Actual in-game Island ${region} area map" onerror="mapImageError(this,'${region}')"><div class="map-missing" hidden>The regional image did not load. <a href="${WIKI_MAP_PAGES[region]}" rel="noopener" target="_blank">View the map on the Wiki ↗</a></div><div class="detail-map-pins">${verifiedMapPins(region)}</div></div></div></div><div class="detail-map-controls"><span class="small muted" style="margin-right:auto">Drag to pan · Pinch to zoom</span><button class="btn sm" onclick="zoomRegionalMap(1/1.5)" aria-label="Zoom out">−</button><button class="btn sm" onclick="resetRegionalMap()" aria-label="Reset map zoom">Reset</button><button class="btn sm" onclick="zoomRegionalMap(1.5)" aria-label="Zoom in">+</button></div>${activity.length?`<div class="panel"><button class="btn sm primary" onclick="activityGroup('${region}')">◈ Activities · ${activity.reduce((a,d)=>a+d.count-n(d),0)} walnuts remaining</button></div>`:''}</div>
  <div class="notebox" style="margin-top:9px">Use the destination guide to open exact written directions for fixed-location walnuts. Locations are sourced from the official Stardew Valley Wiki; no unverified tile coordinates are shown.</div>
  ${verifiedRegionGuide(region)}
  <div class="map-global-activity row"><div><b>Island-wide fishing</b><div class="small muted">Shared counter, usable from every region</div></div><button class="btn sm" onclick="detail(2)">${n(byId[2])}/5 →</button></div>
