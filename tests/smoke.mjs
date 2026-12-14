@@ -77,7 +77,7 @@ const pinned=north.filter(d=>d.verifiedPin?.status==='reviewed');
 assert.equal(pinned.length,18,'Sixteen North outdoor pins plus two Forge pins');
 assert.equal(north.filter(d=>d.verifiedPin?.map==='Caldera').length,2,'Two Forge pins belong to Caldera map');
 assert.equal(north.find(d=>d.id===68).verifiedPin,undefined,'Conflicting lava-river coordinate is not published');
-assert.ok(north.find(d=>d.id===68).coordinateNote.includes('disagree'));
+assert.ok(north.find(d=>d.id===68).coordinateNote.includes('Unresolved'));
 for(const d of pinned.filter(d=>d.verifiedPin.map==='North')) {
  const p=d.verifiedPin;
  assert.equal(p.map,'North');
