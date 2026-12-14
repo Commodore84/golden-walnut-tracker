@@ -39,7 +39,7 @@ const scope='https://example.test/tracker/';
 const listeners={},removed=[],installed=[],cached=new Map();
 let skipCalls=0,claimCalls=0,networkOn=true;
 const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','golden-walnut-shell-v21','unrelated-cache'];
-const expectedShell=['index.html','manifest.webmanifest','golden-walnut.svg','walnut-icon-v20.png'].map(p=>scope+p);
+const expectedShell=['index.html','manifest.webmanifest','walnut-tilted-180-v21.png','walnut-tilted-192-v21.png','walnut-tilted-512-v21.png'].map(p=>scope+p);
 const cache={
  addAll:async urls=>{installed.push(...urls);for(const url of urls)cached.set(url,new Response('installed'))},
  match:async url=>cached.get(url)?.clone()||null,
