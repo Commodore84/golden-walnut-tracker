@@ -5,9 +5,11 @@ import {inflateSync} from 'node:zlib';
 const file=p=>readFileSync(new URL('../'+p,import.meta.url));
 const at=p=>file(p).toString('utf8');
 const html=at('index.html'),manifest=JSON.parse(at('manifest.webmanifest')),sw=at('sw.js');
-const icon=file('walnut-icon-v20.png');
+const icon=file('walnut-tilted-180-v21.png');
+for(const size of [180,192,512]){const path=`walnut-tilted-${size}-v21.png`;const bytes=file(path);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.equal(bytes.readUInt32BE(16),size);assert.equal(bytes.readUInt32BE(20),size)}
 assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'./index.html');assert.equal(manifest.scope,'./');
-assert.ok(manifest.icons.some(icon=>icon.type==='image/svg+xml'));
+assert.ok(manifest.icons.some(icon=>icon.type==='image/png'&&icon.sizes==='192x192'));
+assert.ok(manifest.icons.some(icon=>icon.type==='image/png'&&icon.sizes==='512x512'));
 assert.ok(manifest.icons.some(icon=>icon.type==='image/png'&&icon.sizes==='180x180'));
 assert.equal(icon.subarray(0,8).toString('hex'),'89504e470d0a1a0a','Apple icon is an actual PNG');
 assert.equal(icon.readUInt32BE(16),180);assert.equal(icon.readUInt32BE(20),180);
@@ -27,16 +29,16 @@ assert.ok(sawEnd&&offset===icon.length,'PNG complete and free of extra/corrupt b
 assert.ok(inflateSync(Buffer.concat(idat)).length>=180*181,'PNG pixel stream decompresses');
 
 assert.match(html,/apple-mobile-web-app-capable/);
-assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-icon-v20.png"/);
+assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-tilted-180-v21.png"/);
 assert.match(html,/updateViaCache:'none'/);assert.match(html,/visibilitychange/);
 assert.match(html,/addEventListener\('online',check\)/);assert.match(html,/Update app/);
 assert.match(html,/change reverted/);assert.match(html,/Progress is not saving/);
 assert.match(html,/const STORAGE_KEY='walnut-companion-v2'/);
-assert.match(sw,/golden-walnut-shell-v20/);assert.match(sw,/SKIP_WAITING/);
+assert.match(sw,/golden-walnut-shell-v21/);assert.match(sw,/SKIP_WAITING/);
 const scope='https://example.test/tracker/';
 const listeners={},removed=[],installed=[],cached=new Map();
 let skipCalls=0,claimCalls=0,networkOn=true;
-const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','unrelated-cache'];
+const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','golden-walnut-shell-v21','unrelated-cache'];
 const expectedShell=['index.html','manifest.webmanifest','golden-walnut.svg','walnut-icon-v20.png'].map(p=>scope+p);
 const cache={
  addAll:async urls=>{installed.push(...urls);for(const url of urls)cached.set(url,new Response('installed'))},
@@ -54,7 +56,7 @@ await wait('install');
 assert.deepEqual(installed,expectedShell,'All shell assets pre-cached at installation');
 assert.equal(skipCalls,0,'Update does not automatically replace the controlling service worker');
 await wait('activate');
-assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19'],'Only obsolete tracker cache removed');
+assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20'],'Only obsolete tracker cache removed');
 assert.equal(claimCalls,1);
 listeners.message({data:{type:'UNRELATED'}});
 assert.equal(skipCalls,0);

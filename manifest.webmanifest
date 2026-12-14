@@ -11,13 +11,19 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./golden-walnut.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "./walnut-tilted-192-v21.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./walnut-icon-v20.png",
+      "src": "./walnut-tilted-512-v21.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./walnut-tilted-180-v21.png",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
