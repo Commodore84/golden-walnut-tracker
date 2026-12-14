@@ -44,3 +44,11 @@ Use a test farm and export a complete JSON backup before beginning. Do **not** c
 6. **Native interface:** Check Dynamic Island/status-bar overlap, Safari vs Home Screen storage separation, VoiceOver announcements, map gestures and pinch, 320/390/402-width approximations, and safe-area layout on an actual device.
 
 **Automated Run 13 finding:** Commit ff420e29697c46289305b91215647027d5a61d5a passed GitHub Pages, Chromium and Linux WebKit QA. All eight Wiki maps and 53 Wiki previews loaded in both browser jobs. Linux WebKit verified offline edits and cached assets but did not verify fresh offline navigation because of a Playwright engine error. The new automated cache-lifecycle tests are model-level checks and cannot replace actual installation/upgrade testing on iOS.
+
+## Run 14 — Browser screenshot evidence and release notes
+
+- Exact previous commit `9b5b13b23aabdf5ec745cc1d6f3575e4f17417dd` passed Chromium and WebKit mobile QA, with all 8 reference maps and 53 Wiki preview files loading.
+- Visual audit of both downloaded artifact sets found that several WebKit screenshots were captured while remote Wiki imagery was still loading. The application displayed its correctly sized schematic grid and map pins; this was not evidence of missing walnut coordinates. The browser QA capture now waits for an image to finish loading or for a visible fallback before saving each map screenshot.
+- Prior Linux WebKit fresh-offline navigation remains unverified because of a test-runner error, despite cached shell resources and offline progress succeeding. Native iPhone Safari, Home Screen icon display, cold offline startup, VoiceOver, safe-area insets, and PWA-versus-Safari storage isolation require on-device checks.
+- GitHub Pages deployment run 49341464052 initially failed when the Pages upload artifact was not yet found by the deploy action; retrying the same run then created duplicate `github-pages` artifacts. A fresh commit and fresh publish run are necessary to avoid duplicate artifacts after that retry.
+- Golden Walnut source records, map coordinates, and collection totals remain unchanged.
