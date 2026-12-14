@@ -26,7 +26,11 @@ This is a fan-made companion and is not affiliated with or endorsed by Concerned
 
 ## Progress storage
 
-Progress lives in each browser's local storage. Back up before clearing browser data or moving devices. There is no automatic synchronization between devices.
+Progress lives in each browser's local storage. Back up before clearing browser data or moving devices. There is no automatic synchronization between devices. Invalid/corrupted saved JSON is not automatically overwritten: the app offers a raw-data download before explicitly starting fresh. Failed local-storage writes roll back attempted edits and display a warning. The backup format remains version 2; unsupported versions are rejected without replacing progress.
+
+## Offline and Home Screen use
+
+Open the tracker once while online before using it without connectivity. A scoped service worker caches the application HTML and installation manifest, allowing subsequent offline startup and progress tracking. Online navigation checks for an updated page. Wiki-hosted game maps and location images are **not cached**; offline visits display a correctly proportioned tile-grid fallback and links to their Wiki source pages for later use. Offline reliability is not guaranteed if the browser evicts cached website data or removes local storage. Safari and an installed Home Screen web app may not share storage; use JSON exports to transfer progress and do not assume automatic synchronization.
 
 ## Testing
 
