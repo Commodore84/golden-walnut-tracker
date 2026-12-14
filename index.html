@@ -14,7 +14,7 @@
 .detail-map-pin.cluster{background:#f4cc73;border-color:white;min-width:31px;min-height:31px}
 .detail-map-pin.done{background:#526d63;opacity:.6}
 .detail-map-viewport{overscroll-behavior:contain}
-.overlay{position:sticky;top:-17px;background:#1b3e32;padding:6px 0 10px;z-index:2}.subhead{font-size:12px;color:#b6c8b9;margin:3px 0 12px}.divider{border:0;border-top:1px solid #496c58;margin:12px 0}.badge{font-size:11px;background:#3e6752;padding:4px 7px;border-radius:6px;color:#f2dda1}.badge.warn{background:#76583a}.statustxt{font-size:12px;color:#c1dbc7}.field{width:100%;font-size:14px}.list{display:grid;gap:7px}.progressnote{font-size:12px;margin:6px 0 0;color:#c2d8c6}.empty{padding:18px;text-align:center;color:#c0d3c7}.bottom{color:#a9c0b3;font-size:11px;margin:18px 0}.hidden{display:none!important}label{font-size:13px}.check{width:20px;height:20px;accent-color:#eecb7a}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f4d790;color:#243429;font-size:13px;border-radius:10px;padding:11px 14px;z-index:40;max-width:85vw;display:none}.prep{font-size:12px;background:#294c3e;border-radius:8px;padding:9px}.routecard{border-left:3px solid #e7c06d;padding:10px 12px;background:#214737;border-radius:0 10px 10px 0}.routecard .row{align-items:flex-start}input[type=checkbox]{accent-color:#e9c576}input[type=file]{max-width:100%}.links{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}@media(min-width:650px){.mapbox{height:460px}.modal{border-radius:18px;margin-bottom:15px}.modalroot{align-items:center}.gallery{height:215px}}
+.overlay{position:sticky;top:-17px;background:#1b3e32;padding:6px 0 10px;z-index:2}.subhead{font-size:12px;color:#b6c8b9;margin:3px 0 12px}.divider{border:0;border-top:1px solid #496c58;margin:12px 0}.badge{font-size:11px;background:#3e6752;padding:4px 7px;border-radius:6px;color:#f2dda1}.badge.warn{background:#76583a}.statustxt{font-size:12px;color:#c1dbc7}.field{width:100%;font-size:14px}.list{display:grid;gap:7px}.progressnote{font-size:12px;margin:6px 0 0;color:#c2d8c6}.empty{padding:18px;text-align:center;color:#c0d3c7}.bottom{color:#a9c0b3;font-size:11px;margin:18px 0}.hidden{display:none!important}label{font-size:13px}.check{width:20px;height:20px;accent-color:#eecb7a}#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f4d790;color:#243429;font-size:13px;border-radius:10px;padding:11px 14px;z-index:40;max-width:85vw;display:none}.prep{font-size:12px;background:#294c3e;border-radius:8px;padding:9px}.routecard{border-left:3px solid #e7c06d;padding:10px 12px;background:#214737;border-radius:0 10px 10px 0}.routecard .row{align-items:flex-start}input[type=checkbox]{accent-color:#e9c576}input[type=file]{max-width:100%}.links{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}@media(min-width:650px){.mapbox{height:460px}.modal{border-radius:18px;margin-bottom:15px}.modalroot{align-items:center} .gallery{height:auto}}
 
 .actualmap-wrap{border:1px solid #547f73;border-radius:15px;overflow:hidden;background:#16485b}
 .actualmap{position:relative;aspect-ratio:400/244;width:100%;background:linear-gradient(130deg,#2e7e96,#1f5970);overflow:hidden}
@@ -26,7 +26,7 @@
 .actualmap-region text{pointer-events:none;fill:#fff7df;font-family:system-ui,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#153e35;stroke-width:3px;stroke-linejoin:round;font-weight:850}
 .actualmap-region .region-name{font-size:13px}
 .actualmap-region .region-count{font-size:10px}
-.actual-detail-wrap{max-height:69dvh;overflow:auto;border-radius:14px;border:1px solid #527b6d;background:#183f34}
+ .actual-detail-wrap{max-height:none;overflow:visible;border-radius:14px;border:1px solid #527b6d;background:#183f34}
 .detail-map-viewport{position:relative;width:100%;overflow:hidden;border-radius:10px;touch-action:none;user-select:none;background:#173b36}
 .detail-map-stage{position:relative;transform-origin:0 0;will-change:transform}
 .detail-map-controls{display:flex;gap:6px;align-items:center;justify-content:flex-end;margin:8px 0}
@@ -101,7 +101,7 @@ function regionCoordinateStatus(r){
  const reviewed=ds.filter(d=>d.verifiedPin&&d.verifiedPin.status==='reviewed').length;
  const different=ds.filter(d=>d.verifiedTile&&d.verifiedTile.map!==r).length;
  const pending=ds.length-reviewed-different;
- return '<div class="notebox"><b>Map pins: '+reviewed+'/'+ds.length+' cross-referenced</b><div class="small muted">'+(r==='North'?'North map: 70×90 tiles (840×1080 official Wiki image). Published tile positions are projected onto the image. ':'')+pending+' require further coordinate review'+(different?', '+different+' belong to a separate interior map':'')+'. No estimated pins are shown.</div></div>';
+ return '<div class="notebox"><b>Map pins: '+reviewed+'/'+ds.length+' cross-referenced</b><div class="small muted">'+(r==='North'?'North map: 70×90 tiles (840×1080 official Wiki image). Published tile positions are projected onto the image. ':'')+pending+' require further coordinate review'+(different?', '+different+' belong to a separate interior map':'')+'. No estimated pins are shown; tap a numbered cluster to choose an individual location.</div></div>';
 }
 function verifiedRegionGuide(r){
  const ds=SOURCES.filter(d=>d.region===r&&d.type==='location'&&(!farm().hideDone||n(d)<d.count));
@@ -116,7 +116,11 @@ function openOnMap(id){
 }
 let mapZoom=1,mapOffsetX=0,mapOffsetY=0,mapTouch=null;
 function resetMapTransform(){mapZoom=1;mapOffsetX=0;mapOffsetY=0;mapTouch=null}
-function renderMapTransform(){const el=document.getElementById('regionalMapStage');if(el)el.style.transform='translate('+mapOffsetX+'px,'+mapOffsetY+'px) scale('+mapZoom+')'}
+function updateMapPinLayer(){
+ const layer=document.querySelector('#regionalMapStage .detail-map-pins');
+ if(layer&&region!=='All')layer.innerHTML=verifiedMapPins(region);
+}
+function renderMapTransform(){const el=document.getElementById('regionalMapStage');if(el)el.style.transform='translate('+mapOffsetX+'px,'+mapOffsetY+'px) scale('+mapZoom+')';updateMapPinLayer()}
 function zoomRegionalMap(factor){const el=document.getElementById('regionalMapViewport');if(!el)return;const cx=el.clientWidth/2,cy=el.clientHeight/2;const z=Math.max(1,Math.min(4,mapZoom*factor));const scale=z/mapZoom;mapOffsetX=cx-(cx-mapOffsetX)*scale;mapOffsetY=cy-(cy-mapOffsetY)*scale;mapZoom=z;clampMapOffset();renderMapTransform()}
 function clampMapOffset(){const el=document.getElementById('regionalMapViewport');if(!el)return;const w=el.clientWidth,h=el.clientHeight;mapOffsetX=Math.max(w*(1-mapZoom),Math.min(0,mapOffsetX));mapOffsetY=Math.max(h*(1-mapZoom),Math.min(0,mapOffsetY))}
 function resetRegionalMap(){resetMapTransform();renderMapTransform()}
@@ -128,21 +132,41 @@ function mapTouchEnd(e){if(!e.touches.length){mapTouch=null;return}mapTouchStart
 let southSubmap='South';
 function changeSouthSubmap(m){if(!['South','Southeast','PirateCove'].includes(m))return;southSubmap=m;resetMapTransform();draw()}
 function displayRegionMap(r){return r==='South'?southSubmap:r}
-function verifiedMapPins(r){
- const candidates=SOURCES.filter(d=>d.region===r&&d.type==='location'&&d.verifiedPin&&d.verifiedPin.map===displayRegionMap(r)&&d.verifiedPin.status==='reviewed'&&Number.isFinite(d.verifiedPin.x)&&Number.isFinite(d.verifiedPin.y)&&d.verifiedPin.x>=0&&d.verifiedPin.x<=100&&d.verifiedPin.y>=0&&d.verifiedPin.y<=100&&(!farm().hideDone||n(d)<d.count));
- // Group adjacent tiles so touch targets remain usable on narrow iPhone screens.
+function mapMarkerGroups(candidates,threshold){
  const groups=[];
  for(const d of candidates){
-   const p=d.verifiedPin;const nearby=groups.find(g=>Math.hypot(g[0].verifiedPin.tileX-p.tileX,g[0].verifiedPin.tileY-p.tileY)<5);
-   if(nearby)nearby.push(d);else groups.push([d]);
+   const p=d.verifiedPin;
+   const hit=groups.find(g=>Math.hypot(g.x-p.x,g.y-p.y)<threshold);
+   if(hit){hit.items.push(d);hit.x=hit.items.reduce((n,v)=>n+v.verifiedPin.x,0)/hit.items.length;hit.y=hit.items.reduce((n,v)=>n+v.verifiedPin.y,0)/hit.items.length}
+   else groups.push({items:[d],x:p.x,y:p.y});
+ }
+ return groups;
+}
+function verifiedMapPins(r){
+ const candidates=SOURCES.filter(d=>d.region===r&&d.type==='location'&&d.verifiedPin&&d.verifiedPin.map===displayRegionMap(r)&&d.verifiedPin.status==='reviewed'&&Number.isFinite(d.verifiedPin.x)&&Number.isFinite(d.verifiedPin.y)&&d.verifiedPin.x>=0&&d.verifiedPin.x<=100&&d.verifiedPin.y>=0&&d.verifiedPin.y<=100&&(!farm().hideDone||n(d)<d.count));
+ const el=document.getElementById('regionalMapViewport');
+ const width=el?.clientWidth||360;
+ const img=document.querySelector('#regionalMapStage .detail-map-image');
+ const aspect=(img&&img.naturalWidth&&img.naturalHeight)?img.naturalHeight/img.naturalWidth:1;
+ const effectiveWidth=Math.max(1,width*mapZoom);
+ const effectiveHeight=Math.max(1,effectiveWidth*aspect);
+ const pixelSpacing=34;
+ const groups=[];
+ // Cluster when markers would overlap at current zoom; separate automatically as the user zooms in.
+ for(const d of candidates){
+   const p=d.verifiedPin;
+   let found=groups.find(g=>Math.hypot((g.x-p.x)*effectiveWidth/100,(g.y-p.y)*effectiveHeight/100)<pixelSpacing);
+   if(!found){found={items:[],x:p.x,y:p.y};groups.push(found)}
+   found.items.push(d);
+   found.x=found.items.reduce((n,v)=>n+v.verifiedPin.x,0)/found.items.length;
+   found.y=found.items.reduce((n,v)=>n+v.verifiedPin.y,0)/found.items.length;
  }
  return groups.map(g=>{
-   const px=g.reduce((a,d)=>a+d.verifiedPin.x,0)/g.length,py=g.reduce((a,d)=>a+d.verifiedPin.y,0)/g.length;
-   const ids=g.map(d=>d.id).join(',');
-   const done=g.every(d=>n(d)===d.count);
-   const action=g.length>1?"openMapGroup('"+ids+"')":"detail("+g[0].id+")";
-   const title=g.length>1?g.length+" nearby Golden Walnut locations":g[0].title+" (tile "+g[0].verifiedPin.tileX+","+g[0].verifiedPin.tileY+")";
-   return '<button class="detail-map-pin '+(done?'done':'')+'" style="left:'+px+'%;top:'+py+'%" onclick="'+action+'" aria-label="'+esc(title)+'" title="'+esc(title)+'">'+(g.length>1?g.length:'•')+'</button>';
+   const ds=g.items,ids=ds.map(d=>d.id).join(',');
+   const done=ds.every(d=>n(d)===d.count);
+   const action=ds.length>1?"openMapGroup('"+ids+"')":"detail("+ds[0].id+")";
+   const title=ds.length>1?ds.length+" nearby Golden Walnut locations":ds[0].title+" (tile "+ds[0].verifiedPin.tileX+","+ds[0].verifiedPin.tileY+")";
+   return '<button type="button" class="detail-map-pin '+(ds.length>1?'cluster ':'')+(done?'done':'')+'" style="left:'+g.x+'%;top:'+g.y+'%" onclick="'+action+'" aria-label="'+esc(title)+'" title="'+esc(title)+'">'+(ds.length>1?ds.length:'•')+'</button>';
  }).join('');
 }
 function openMapGroup(ids){
@@ -150,7 +174,7 @@ function openMapGroup(ids){
  modal('<div class="overlay row"><h2>Nearby walnuts</h2><button class="btn sm" onclick="closeModal()">Close</button></div><p class="small muted">Select one location to see its Wiki instructions.</p>'+ds.map(d=>'<button class="btn ghost" style="width:100%;display:block;text-align:left;margin:5px 0" onclick="detail('+d.id+')">'+esc(d.title)+' · '+n(d)+'/'+d.count+'</button>').join(''));
 }
 function regionMapView(){const [done,total]=regionCount(region);const activity=SOURCES.filter(d=>d.region===region&&d.type==='activity');const shownMap=displayRegionMap(region);return `<div class="row"><h2>${region} · ${done}/${total}</h2><button class="btn sm" onclick="changeRegion('All')">← Overview</button></div>
- ${region==='South'?`<div class="controls" style="margin:8px 0">${[['South','South'],['Southeast','Southeast'],['PirateCove','Pirate Cove']].map(([k,t])=>`<button class="chip ${shownMap===k?'active':''}" onclick="changeSouthSubmap('${k}')">${t}</button>`).join('')}</div>`:''}<div class="actual-detail-wrap"><div class="detail-map-viewport" id="regionalMapViewport" ontouchstart="mapTouchStart(event)" ontouchmove="mapTouchMove(event)" ontouchend="mapTouchEnd(event)" ontouchcancel="mapTouchEnd(event)"><div class="detail-map-stage" id="regionalMapStage"><div class="detail-image-shell"><img class="detail-map-image" src="${MAP_IMAGES[shownMap]}" alt="Island ${shownMap} game-map reference" onerror="mapImageError(this,'${shownMap}')"><div class="map-missing" hidden>The regional image did not load. <a href="${WIKI_MAP_PAGES[shownMap]}" rel="noopener" target="_blank">View the map on the Wiki ↗</a></div><div class="detail-map-pins">${verifiedMapPins(region)}</div></div></div></div><div class="detail-map-controls"><span class="small muted" style="margin-right:auto">Drag to pan · Pinch to zoom</span><button class="btn sm" onclick="zoomRegionalMap(1/1.5)" aria-label="Zoom out">−</button><button class="btn sm" onclick="resetRegionalMap()" aria-label="Reset map zoom">Reset</button><button class="btn sm" onclick="zoomRegionalMap(1.5)" aria-label="Zoom in">+</button></div>${activity.length?`<div class="panel"><button class="btn sm primary" onclick="activityGroup('${region}')">◈ Activities · ${activity.reduce((a,d)=>a+d.count-n(d),0)} walnuts remaining</button></div>`:''}</div>
+ ${region==='South'?`<div class="controls" style="margin:8px 0">${[['South','South'],['Southeast','Southeast'],['PirateCove','Pirate Cove']].map(([k,t])=>`<button class="chip ${shownMap===k?'active':''}" onclick="changeSouthSubmap('${k}')">${t}</button>`).join('')}</div>`:''}<div class="actual-detail-wrap"><div class="detail-map-viewport" id="regionalMapViewport" ontouchstart="mapTouchStart(event)" ontouchmove="mapTouchMove(event)" ontouchend="mapTouchEnd(event)" ontouchcancel="mapTouchEnd(event)"><div class="detail-map-stage" id="regionalMapStage"><div class="detail-image-shell"><img class="detail-map-image" src="${MAP_IMAGES[shownMap]}" alt="Island ${shownMap} game-map reference" onerror="mapImageError(this,'${shownMap}')"><div class="map-missing" hidden>The regional image did not load. <a href="${WIKI_MAP_PAGES[shownMap]}" rel="noopener" target="_blank">View the map on the Wiki ↗</a></div><div class="detail-map-pins">${verifiedMapPins(region)}</div></div></div></div><div class="detail-map-controls"><span class="small muted" style="margin-right:auto">Drag · Pinch · Tap clustered pins</span><button class="btn sm" onclick="zoomRegionalMap(1/1.5)" aria-label="Zoom out">−</button><button class="btn sm" onclick="resetRegionalMap()" aria-label="Reset map zoom">Reset</button><button class="btn sm" onclick="zoomRegionalMap(1.5)" aria-label="Zoom in">+</button></div>${activity.length?`<div class="panel"><button class="btn sm primary" onclick="activityGroup('${region}')">◈ Activities · ${activity.reduce((a,d)=>a+d.count-n(d),0)} walnuts remaining</button></div>`:''}</div>
  <div class="notebox" style="margin-top:9px">Tap a mapped pin for its guide. Select South, Southeast or Pirate Cove above to switch between distinct game maps. Southeast uses the Wiki's fishing-distance overlay; no unverified tile coordinates are rendered.</div>
  ${regionCoordinateStatus(region)}
  ${verifiedRegionGuide(region)}
