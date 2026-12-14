@@ -88,6 +88,39 @@ for(const d of sources.filter(d=>d.type==='location')) {
  assert.ok(d.locationNote?.length>10,'Every fixed-location source has written directions: '+d.title);
 }
 
+const expectedWest = new Map([[12,[104,74]],[16,[62,76]],[17,[43,74]],[18,[30,75]],[19,[21,81]],[20,[38,56]],[22,[18,42]],[23,[25,30]],[24,[15,3]],[26,[31,24]],[27,[39,24]],[28,[54,18]],[30,[64,30]],[31,[88,14]],[32,[104,3]],[33,[75,29]]]);
+const expectedSouth = new Map([[61,['South',31,5]],[63,['Southeast',25,17]],[66,['PirateCove',36,26]]]);
+const westPins=sources.filter(d=>d.region==='West'&&d.verifiedPin?.status==='reviewed');
+assert.equal(westPins.length,16,'West has 16 calibrated outdoor walnut locations');
+const southPins=sources.filter(d=>d.region==='South'&&d.verifiedPin?.status==='reviewed');
+assert.equal(southPins.length,3,'South and interiors have three map-specific coordinates');
+for (const d of westPins) {
+ const p=d.verifiedPin,coords=expectedWest.get(d.id);
+ assert.ok(coords,'No unexplained West walnut marker: '+d.id);
+ assert.equal(p.map,'West');
+ assert.deepEqual([p.tileX,p.tileY],coords);
+ assert.deepEqual(Array.from(p.mapTiles),[110,110]);
+ assert.ok(Math.abs(p.x-(p.tileX+.5)*100/110)<.001);
+ assert.ok(Math.abs(p.y-(p.tileY+.5)*100/110)<.001);
+}
+const dimensions={South:[43,60],Southeast:[43,60],PirateCove:[40,41]};
+for (const d of southPins) {
+ const p=d.verifiedPin,coords=expectedSouth.get(d.id);
+ assert.ok(coords,'No unexplained South-area pin: '+d.id);
+ assert.deepEqual([p.map,p.tileX,p.tileY],coords);
+ assert.deepEqual(Array.from(p.mapTiles),dimensions[p.map]);
+ assert.ok(Math.abs(p.x-(p.tileX+.5)*100/p.mapTiles[0])<.001);
+ assert.ok(Math.abs(p.y-(p.tileY+.5)*100/p.mapTiles[1])<.001);
+}
+assert.equal(sources.find(d=>d.id===14).verifiedPin,undefined,'Shipwreck interior is not shown on West exterior map');
+assert.equal(sources.find(d=>d.id===14).verifiedTile?.map,'IslandShipwreck');
+assert.equal(sources.find(d=>d.id===64).verifiedPin,undefined,'Mermaid puzzle does not have an invented fixed-tile pin');
+assert.match(html,/function changeSouthSubmap/);
+assert.match(html,/function displayRegionMap/);
+assert.match(html,/IslandSouthEastDistances\.png/);
+assert.match(html,/Pirate_Cove\.png/);
+assert.ok(!html.includes("changeSouthSubmap(\\'"),'No invalid JavaScript quoting in South map controls');
+
 assert.match(html, /map-activity-button/,'Map activity affordance present');
 assert.match(html, /function updateSearch/,'Search focus fix present');
 console.log('PASS: syntax, all 130 walnuts, upgrades, prerequisites, activity counter clamping, and UI markers');
