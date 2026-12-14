@@ -64,12 +64,33 @@ try {
   assert.ok(await page.locator('.detail-map-pin').count()>=2,'East jungle markers rendered');
   await page.screenshot({path:path.join(screenshotDir,'east-'+width+'.png'),fullPage:true});
 
+  // Inspect actual Wiki-hosted image loading rather than assuming the network permits it.
+  const mapImageState=await page.locator('.detail-map-image').evaluate(async img=>{
+   if(!img.complete)await Promise.race([new Promise(resolve=>img.addEventListener('load',resolve,{once:true})),new Promise(resolve=>img.addEventListener('error',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,7000))]);
+   return {loaded:img.complete&&img.naturalWidth>0,naturalWidth:img.naturalWidth,source:img.currentSrc};
+  });
+  await page.locator('.detail-map-pin').first().click();
+  const preview=page.locator('[role="dialog"] .gallery-image-link img').first();
+  let previewState={available:false,loaded:false};
+  if(await preview.count()){
+   await preview.scrollIntoViewIfNeeded();
+   previewState=await preview.evaluate(async img=>{
+    if(!img.complete)await Promise.race([new Promise(resolve=>img.addEventListener('load',resolve,{once:true})),new Promise(resolve=>img.addEventListener('error',resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,7000))]);
+    return {available:true,loaded:img.complete&&img.naturalWidth>0,naturalWidth:img.naturalWidth};
+   });
+   // If an image preview fails, the original Wiki file link remains usable.
+   await preview.evaluate(img=>{img.src='file:///missing-wiki-preview.png'});
+   await page.waitForFunction(()=>document.querySelector('[role="dialog"] .gallery-image-link img')?.hidden);
+   assert.ok((await page.locator('[role="dialog"] .gallery-image-link').first().getAttribute('href')).includes('stardewvalleywiki.com/File:'));
+  }
+  await page.getByRole('dialog').locator('button').first().click();
+
   // Deliberate image failure should expose a usable Wiki fallback.
   await page.locator('.detail-map-image').evaluate(img=>{img.src='file:///invalid-missing-image.png'});
   await page.waitForFunction(()=>!document.querySelector('.map-missing')?.hidden);
   assert.ok(await page.locator('.map-missing a').isVisible());
   assert.equal(jsErrors.length,0,'No uncaught page errors at '+width+': '+jsErrors.join(';'));
-  summary.push({width,overflow:extent.documentWidth>extent.viewport,pinchZoom:touchZoom,jsErrors});
+  summary.push({width,overflow:extent.documentWidth>extent.viewport,pinchZoom:touchZoom,wikiMap:mapImageState,wikiPreview:previewState,jsErrors});
   await context.close();
  }
  console.log('PASS: Browser QA, widths 320/390/402, navigation, pin modal, pinch/reset, submaps, image fallback');
