@@ -20,3 +20,12 @@ All tests above are manual. Do not assume they have passed until run on an actua
 ## Cross-browser automated coverage
 
 GitHub Actions runs Chromium and WebKit separately at the three supported phone widths. Both exercise walnut completion and undo, farm isolation, backup download/import and invalid-backup protection, map navigation, accessible dialog focus, Wiki assets and image fallbacks. Chromium checks emulated multitouch input; Linux WebKit checks the app gesture handlers with synthetic touch-shaped DOM events, not native iOS hardware. Screenshots are attached to the two browser jobs. These checks do not establish iOS safe-area insets, native pinch quality, Home Screen PWA storage behavior, or VoiceOver compatibility.
+
+## Run 11 — Offline and storage acceptance
+
+1. Open the website online, then launch it from the Home Screen while offline. The application should open and display the original game-map location pins on a schematic grid if Wiki imagery cannot load. Reconnect and confirm maps load again.
+2. Record a walnut while offline, close/reopen the app, and confirm its progress remains saved. Repeat after restoring connectivity.
+3. Test Safari and Home Screen PWA as **separate storage containers** until verified otherwise. Export a JSON backup from the source before importing it into the destination; do not assume storage sync.
+4. Before clearing Safari website data or reinstalling, export all farm profiles. Browser cache and local storage can be evicted by iOS; PWA offline support does not make saved progress indestructible.
+5. If the tracker reports unreadable saved progress, download the raw saved data and only then choose Start fresh, or restore a known-good version-2 JSON backup. Verify that a malformed import leaves existing progress intact.
+6. Verify status bar safe areas, browser chrome, native pinch scrolling and VoiceOver on physical iOS; Playwright WebKit on Linux is not a physical Safari test.
