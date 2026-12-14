@@ -266,8 +266,11 @@ let modalReturnFocus=null;
 function modal(html){
  const root=document.getElementById('modals');
  if(!root.innerHTML)modalReturnFocus=document.activeElement||null;
- root.innerHTML=`<div class="modalroot" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="Golden Walnut details" tabindex="-1">${html}</div></div>`;
- root.querySelector?.('[role="dialog"]')?.focus?.({preventScroll:true});
+ root.innerHTML=`<div class="modalroot" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-modal="true" aria-label="Dialog" tabindex="-1">${html}</div></div>`;
+ const dialog=root.querySelector?.('[role="dialog"]');
+ const heading=dialog?.querySelector('h2,h3');
+ if(heading){heading.id='active-modal-heading';dialog.setAttribute('aria-labelledby',heading.id);dialog.removeAttribute('aria-label')}
+ dialog?.focus?.({preventScroll:true});
 }
 function closeModal(){
  selected=null;
