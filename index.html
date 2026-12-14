@@ -48,8 +48,28 @@ const SOURCES=DB.sources, UPGRADES=DB.upgrades, byId=Object.fromEntries(SOURCES.
 const FIRST={name:'My Farm',progress:{},purchases:{},flags:{},preps:{},skips:{},hideDone:false};
 function makeFarm(name){return {name,progress:{},purchases:{},flags:{},preps:{},skips:{},hideDone:false}}
 function safeInt(n,max){return Math.max(0,Math.min(max,Number.isFinite(+n)?Math.floor(+n):0))}
-function sanitizeFarm(f){const o=makeFarm(String(f.name||'Farm').slice(0,55));for(const d of SOURCES)o.progress[d.id]=safeInt(f.progress?.[d.id],d.count);for(const u of UPGRADES)if(f.purchases?.[u.id])o.purchases[u.id]=true;for(const k of ['snail','scrap4','scrap6','scrap10','forge','rain','pirates'])if(f.flags?.[k])o.flags[k]=true;for(const k of Object.keys(f.preps||{}))if(f.preps[k])o.preps[k]=true;for(const k of Object.keys(f.skips||{}))if(f.skips[k])o.skips[k]=true;o.hideDone=!!f.hideDone;return o}
-let store;try{store=JSON.parse(localStorage.getItem('walnut-companion-v2')||'null')}catch{};if(!store||!Array.isArray(store.farms)||!store.farms.length)store={farms:[makeFarm('My Farm')],current:0};store.farms=store.farms.map(sanitizeFarm);store.current=safeInt(store.current,store.farms.length-1);
+function sanitizeFarm(f){
+ if(!f||typeof f!=='object'||Array.isArray(f))throw Error('Invalid farm profile');
+ const o=makeFarm(String(f.name||'Farm').trim().slice(0,55)||'Farm');
+ for(const d of SOURCES)o.progress[d.id]=safeInt(f.progress?.[d.id],d.count);
+ for(const u of UPGRADES)if(f.purchases?.[u.id]===true)o.purchases[u.id]=true;
+ for(const k of ['snail','scrap4','scrap6','scrap10','forge','rain','pirates'])if(f.flags?.[k]===true)o.flags[k]=true;
+ for(const d of SOURCES){if(f.preps?.[d.id]===true)o.preps[d.id]=true;if(f.skips?.[d.id]===true)o.skips[d.id]=true}
+ o.hideDone=f.hideDone===true;
+ return o;
+}
+function sanitizeStore(candidate){
+ if(!candidate||typeof candidate!=='object'||!Array.isArray(candidate.farms)||!candidate.farms.length||candidate.farms.length>100)throw Error('Invalid farm profiles');
+ const farms=candidate.farms.map(sanitizeFarm);
+ return {farms,current:safeInt(candidate.current,farms.length-1)};
+}
+function backupData(){return {app:'walnut-companion',version:2,exported:new Date().toISOString(),...store}}
+function parseBackup(text){
+ const j=JSON.parse(text);
+ if(j.app!=='walnut-companion'||j.version!==2)throw Error('Unsupported backup format');
+ return sanitizeStore(j);
+}
+let store;try{store=JSON.parse(localStorage.getItem('walnut-companion-v2')||'null')}catch{};if(!store||!Array.isArray(store.farms)||!store.farms.length)store={farms:[makeFarm('My Farm')],current:0};try{store=sanitizeStore(store)}catch{store={farms:[makeFarm('My Farm')],current:0}}
 const farm=()=>store.farms[store.current];const n=d=>safeInt(farm().progress[d.id],d.count);const collected=()=>SOURCES.reduce((a,d)=>a+n(d),0);const spent=()=>UPGRADES.reduce((a,u)=>a+(farm().purchases[u.id]?u.cost:0),0);const balance=()=>collected()-spent();const has=id=>!!farm().purchases[id];const ready=id=>!!farm().flags[id];
 function save(){try{localStorage.setItem('walnut-companion-v2',JSON.stringify(store))}catch{toast('Storage unavailable. Export a backup.')}}
 let tab='map',region='All',filter='remaining',method='all',query='',selected=null,zoom=1, lastSelected=0;
@@ -59,7 +79,14 @@ const permanent=['north','west','digsite','farmhouse','resort','trader','express
 function missing(d){return d.requires.filter(x=>!(upgradeById[x]?has(x):ready(x)))}
 function available(d){return !missing(d).length}
 function visibleSources(){return SOURCES.filter(d=>(region==='All'||d.region===region)&&(method==='all'||(method==='activities'?d.type==='activity':method==='puzzles'?d.kind==='puzzle'||d.kind==='quest'||d.kind==='office':method==='hidden'?['bush','dig'].includes(d.kind):d.type==='location'))&&(filter==='all'||(filter==='remaining'?n(d)<d.count:n(d)===d.count))&&(!query||`${d.title} ${d.detail} ${d.zone} ${d.kind}`.toLowerCase().includes(query.toLowerCase())))}
-function updateCount(id,newN){const d=byId[id];if(!d)return;farm().progress[id]=safeInt(newN,d.count);save();draw();if(selected===id)detail(id);}
+function updateCount(id,newN){
+ const d=byId[id];if(!d)return;
+ const before=n(d),after=safeInt(newN,d.count);
+ if(before===after)return;
+ farm().progress[id]=after;save();draw();
+ if(after<before&&balance()<0)toast('Spending now exceeds collected walnuts. Review purchases or restore missing progress.');
+ if(selected===id)detail(id);
+}
 function updatePurchase(id,yes){const u=upgradeById[id];if(!u)return;const was=has(id);if(yes&&!was){const req=u.requires.filter(r=>!(upgradeById[r]?has(r):ready(r)));if(req.length){toast('First complete: '+req.map(pretty).join(', '));return}if(balance()<u.cost){toast('Not enough walnuts available');return}}if(!yes&&was){const dependent=UPGRADES.filter(x=>has(x.id)&&x.requires.includes(id)).map(x=>x.name);if(dependent.length&&!confirm('Reversing this upgrade also reverses: '+dependent.join(', ')+'. Continue?'))return;function cascade(x){delete farm().purchases[x];for(const v of UPGRADES.filter(v=>has(v.id)&&v.requires.includes(x)))cascade(v.id)}cascade(id)}else if(yes)farm().purchases[id]=true;save();draw();toast(yes?'Purchase recorded and planner updated':'Purchase reversed')}
 function pretty(k){return upgradeById[k]?.name||({snail:'Rescue Professor Snail',scrap4:'Read Journal Scrap #4',scrap6:'Read Journal Scrap #6',scrap10:'Read Journal Scrap #10',forge:'Reach the Volcano Forge',rain:'Rainy island day',pirates:'Pirate night'}[k]||k)}
 function setFlag(k,v){farm().flags[k]=v;save();draw()}
@@ -212,7 +239,14 @@ function createProfile(){let name=prompt('New farm name:','New Farm');if(!name||
 function renameProfile(){let name=prompt('Rename farm:',farm().name);if(!name||!name.trim())return;farm().name=name.trim().slice(0,55);save();showProfiles();draw()}
 function deleteProfile(){if(store.farms.length<=1)return toast('Keep at least one farm');if(!confirm('Permanently delete this farm from local storage? Export a backup first.'))return;store.farms.splice(store.current,1);store.current=0;save();showProfiles();draw()}
 function setupProgress(){closeModal();tab='list';region='All';filter='all';method='all';draw();toast('Use checkboxes and +/- counters to enter previous progress')}
-function exportBackup(){const blob=new Blob([JSON.stringify({app:'walnut-companion',version:2,exported:new Date().toISOString(),...store},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ginger-island-walnut-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-async function importBackup(file){if(!file)return;try{const j=JSON.parse(await file.text());if(j.app!=='walnut-companion'||!Array.isArray(j.farms)||!j.farms.length||j.farms.length>100)throw Error('Not a supported backup');if(!confirm('Replace all local farm profiles with this backup?'))return;store={farms:j.farms.map(sanitizeFarm),current:safeInt(j.current,j.farms.length-1)};save();closeModal();draw();toast('Backup imported')}catch(e){toast('Import failed: '+e.message)}}
+function exportBackup(){const blob=new Blob([JSON.stringify(backupData(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ginger-island-walnut-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+async function importBackup(file){
+ if(!file)return;
+ try{
+  const restored=parseBackup(await file.text());
+  if(!confirm('Replace all local farm profiles with this backup?'))return;
+  store=restored;save();selected=null;closeModal();draw();toast('Backup imported');
+ }catch(e){toast('Import failed: '+e.message)}
+}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;draw()});draw();
 </script></body></html>
