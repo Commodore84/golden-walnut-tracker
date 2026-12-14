@@ -27,7 +27,7 @@ const port=server.address().port;
 const browser=await (engine==='webkit'?webkit:chromium).launch({headless:true,...(engine==='chromium'?{args:['--no-sandbox']}:{})});
 try{
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
- const page=await context.newPage();
+ let page=await context.newPage();
  const errors=[];
  page.on('pageerror',err=>errors.push(err.message));
  const site='http://127.0.0.1:'+port+'/index.html';
@@ -44,7 +44,15 @@ try{
  await page.evaluate(()=>{updateCount(3,1);updateCount(4,3)});
  assert.equal(await page.evaluate(()=>collected()),4);
  await context.setOffline(true);
- await page.reload({waitUntil:'domcontentloaded'});
+ if(engine==='webkit'){
+  // WebKit's Linux Playwright build can fail internally on reload() while offline.
+  // Open a second page in the same installed SW context to verify cached startup.
+  const offlinePage=await context.newPage();
+  await offlinePage.goto(site,{waitUntil:'domcontentloaded'});
+  page=offlinePage;
+ }else{
+  await page.reload({waitUntil:'domcontentloaded'});
+ }
  assert.equal(await page.title(),'Golden Walnut Tracker','Offline service-worker reload works');
  assert.equal(await page.evaluate(()=>collected()),4,'Progress survives offline startup');
  assert.equal(await page.evaluate(()=>SOURCES.length),69);
