@@ -48,3 +48,46 @@ Total: **16** mapped single-walnut sources. Neighboring markers are grouped for 
 - `tests/smoke.mjs` checks source counts, 130-walnut ledger, 16 North pins, tile-grid transforms, coordinate provenance, separate Forge coordinates, and withheld disputed position.
 - Previous Island East coordinate status remains unchanged.
 - No source artwork is copied into this repository; regional maps are loaded from the Wiki.
+
+## Run 4: West, South, Southeast, and Pirate Cove
+
+Location instructions: https://stardewvalleywiki.com/Golden_Walnut.
+
+Published tile references: https://stardew.app/island/walnuts, https://www.nyxoo.com/en/stardew/golden-walnuts/ and https://gamesomg.com/stardew-valley-map/.
+
+### Image-to-tile transforms
+
+| Display map | Native grid | Wiki image | Exact image dimensions | Tile center calculation |
+| --- | --- | --- | --- | --- |
+| West | Island_W 110×110 | [Ginger Island West](https://stardewvalleywiki.com/File:Ginger_Island_West.png) | 1080×1080 | ((x+0.5)/110, (y+0.5)/110) |
+| South | Island_S 43×60 | [Ginger Island South](https://stardewvalleywiki.com/File:Ginger_Island_South.png) | 688×960 | ((x+0.5)/43, (y+0.5)/60) |
+| Southeast | Island_SE 43×60 | [IslandSouthEastDistances](https://stardewvalleywiki.com/File:IslandSouthEastDistances.png) | 688×960 | ((x+0.5)/43, (y+0.5)/60) |
+| Pirate Cove | IslandSouthEastCave 40×41 | [Pirate Cove](https://stardewvalleywiki.com/File:Pirate_Cove.png) | 640×656 | ((x+0.5)/40, (y+0.5)/41) |
+
+The Southeast image is a Wiki **fishing-distance overlay**, not a clean gameplay screenshot, and is labeled as such in the app. No game artwork was copied into the repository.
+
+### West exterior pins
+
+| Source ID | Tile | Source | Source ID | Tile | Source |
+| --- | --- | --- | --- | --- | --- |
+| 12 | 104,74 | Journal Scrap #6 | 16 | 62,76 | Blue starfish triangle |
+| 17 | 43,74 | Starfish diamond | 18 | 30,75 | Tide pool X |
+| 19 | 21,81 | Tide pool indents | 20 | 38,56 | Coconut tree by pond |
+| 22 | 18,42 | Journal Scrap #4 | 23 | 25,30 | Lower Qi cliff |
+| 24 | 15,3 | Northern Qi bush | 26 | 31,24 | Tiger Grove tree |
+| 27 | 39,24 | Tiger Grove grass | 28 | 54,18 | Bridge trail |
+| 30 | 64,30 | East of Tiger Grove | 31 | 88,14 | Farm Express pebble pattern |
+| 32 | 104,3 | Farm Express hidden path | 33 | 75,29 | Farmhouse overlook |
+
+Sixteen West fixed-location sources were mapped. The Gourmand Frog rewards (9–11), Pirate's Wife quest (21), Whack-a-Mole (15), and the Crystal Cave puzzle (29) remain in the written guide instead of acquiring speculative exterior pins. The shipwreck bush (14) has a separately identified interior coordinate (2,4) and is not projected onto the West outdoor map. Farm and mussel activity counters remain separate.
+
+### South map spaces
+
+- Source 61, Island South cliff bush: tile (31,5) on **South** 43×60.
+- Source 63, yellow starfish diamond: tile (25,17) on **Southeast** 43×60.
+- Source 66, Pirate Cove barrel dig: tile (36,26) on **PirateCove** 40×41.
+- Source 62, starfish-pool fishing: activity counter (not a fixed pickup tile).
+- Source 64, rainy-day Mermaid: multi-tile puzzle location, no defensible single-coordinate pin.
+- Source 65, darts: activity counter (not a fixed pickup tile).
+
+These are *community-published game-tile references cross-checked to the official Wiki descriptions*. The Wiki establishes the rewards and map artwork, not an official list of coordinates. The app projects only matching map identities and uses separate tabs for South, Southeast, and Pirate Cove.
