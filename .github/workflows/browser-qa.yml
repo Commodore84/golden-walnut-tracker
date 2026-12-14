@@ -6,6 +6,9 @@ on:
     paths:
       - index.html
       - tests/browser.mjs
+      - tests/offline.mjs
+      - sw.js
+      - manifest.webmanifest
       - .github/workflows/browser-qa.yml
 permissions:
   contents: read
@@ -28,6 +31,10 @@ jobs:
         env:
           QA_ENGINE: ${{ matrix.engine }}
         run: node tests/browser.mjs
+      - name: Test PWA offline cache and storage persistence
+        env:
+          QA_ENGINE: ${{ matrix.engine }}
+        run: node tests/offline.mjs
       - name: Upload browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
