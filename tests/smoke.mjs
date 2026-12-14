@@ -57,7 +57,7 @@ assert.match(html,/d\.verifiedPin\.status==='reviewed'/,'Unreviewed map coordina
 for(const d of sources)assert.equal(d.pos,undefined,'No synthetic coordinates: '+d.title);
 const eastSources=sources.filter(d=>d.region==='East');
 assert.equal(eastSources.length,5);
-assert.equal(eastSources.filter(d=>d.imageVerified).length,4,'Four official East screenshots matched');
+assert.equal(eastSources.filter(d=>d.imageVerified).length,5,'All five East sources have Wiki screenshots');
 for(const d of eastSources) {
  assert.equal(d.coordinateStatus,'unverified','East positions remain unverified');
  assert.equal(d.verifiedPin,undefined,'No speculative East marker may render');
@@ -120,6 +120,53 @@ assert.match(html,/function displayRegionMap/);
 assert.match(html,/IslandSouthEastDistances\.png/);
 assert.match(html,/Pirate_Cove\.png/);
 assert.ok(!html.includes("changeSouthSubmap(\\'"),'No invalid JavaScript quoting in South map controls');
+
+// Run 5: only Wiki filenames listed in the official category (plus the separate Banana Shrine image).
+const categoryFiles = `Musselfarming.PNG|Shipwreckindoor.PNG|Walnut Harvest.png|Walnutclintgoldcoconut.png|Walnutdigsiteleft.png|Walnutdownrivervolcano.PNG|Walnuteasthiddenshrine.png|Walnuteastislandpath.PNG|Walnuteastleohut.png|Walnutfarmbeachlocation1.PNG|Walnutforge.png|Walnutgembirdshrine.PNG|Walnutgingerislandfishing.PNG|Walnuthiddennorthsouthpassage.PNG|Walnuthuntingmonsters.png|Walnutjournal10.PNG|Walnutkribbitoutside.PNG|Walnutlocation Beach curve.png|Walnutlocation Birdienorth.png|Walnutlocation dig site.png|Walnutlocation4starfish.PNG|WalnutlocationX.PNG|Walnutnorthbehidntreevolcano.png|Walnutnorthcircle1sized.PNG|Walnutnorthcircle2.PNG|Walnutnorthcircle3.png|Walnutnorthdigsiteright.png|Walnutnorthflowercircle.png|Walnutnorthhiddengrove.png|Walnutnorthhiddenpassagewest.PNG|WalnutNorthIslandDigsiteRamp.png|Walnutnorthonatree.png|Walnutnorthvolcanonook.PNG|Walnutnorthweirdsoil.PNG|Walnutoutsideqi.png|Walnutpiratescovedarts.PNG|Walnutquestbirdie.PNG|Walnutroutetosimonsays.PNG|Walnutslime grove.PNG|Walnutsouthpiratecove.png|Walnutsouthyellowstarfish.png|Walnutstarfishtidepool.png|Walnuttopleftvolcano.png|Walnutwestaroundthecliff.png|Walnutwestbeachcircle.png|Walnutwestbypond.PNG|Walnutwestcircleofgrass.png|Walnutwesthiddenpath.png|Walnutwestoverlookingfarm.png|Walnutwestpathqiroom.png|Walnutwestpebblecircle.png|Walnutwesttigergrovehidden.PNG|Wanutwestexplorehidden.PNG|Whackamole.png|Banana Shrine.png`.split('|');
+const knownImages = new Set(categoryFiles);
+const withImages=sources.filter(d=>d.wikiImages?.length);
+assert.equal(withImages.length,58,'Fifty-eight sources have Wiki image references');
+for(const d of sources)for(const file of d.wikiImages||[])assert.ok(knownImages.has(file),'Image filename occurs on official Wiki: '+file);
+assert.equal(sources.find(d=>d.id===4).wikiImages[0],'Banana Shrine.png');
+assert.equal(sources.find(d=>d.id===9).imageContext.includes('shared'),true,'Frog reference identified as shared context');
+assert.match(html,/function wikiImageUrl/,'Remote image previews use official Wiki redirect');
+assert.match(html,/loading="lazy"/,'Thumbnails lazy-load');
+assert.match(html,/function mapMarkerGroups/,'Cluster helper present');
+assert.match(html,/function updateMapPinLayer/,'Marker layer updates after zoom');
+assert.match(html,/function changeSouthSubmap/,'South maps select individually');
+assert.match(html,/mapTouchMove/,'Touch gesture handlers present');
+// Exercise the map logic in the same VM model as the other checks.
+vm.runInContext("document.querySelector=()=>null; mapZoom=1; region='North';",context);
+const northZoom1=vm.runInContext("verifiedMapPins('North')",context);
+assert.ok(northZoom1.includes('openMapGroup'),'Adjacent pins group at baseline zoom');
+const groupedAt1=(northZoom1.match(/openMapGroup/g)||[]).length;
+vm.runInContext('mapZoom=4',context);
+const northZoom4=vm.runInContext("verifiedMapPins('North')",context);
+const groupedAt4=(northZoom4.match(/openMapGroup/g)||[]).length;
+assert.ok(groupedAt4<=groupedAt1,'Zooming in never increases overlapping groups');
+assert.ok(northZoom4.includes('detail(41)')&&northZoom4.includes('detail(67)'),'Dig Site pins separate at maximum zoom');
+vm.runInContext("farm().hideDone=true; updateCount(41,1)",context);
+const hidden=vm.runInContext("verifiedMapPins('North')",context);
+assert.ok(!hidden.includes('detail(41)'),'Completed pin omitted with hide-collected');
+vm.runInContext("farm().hideDone=false;updateCount(41,0);mapZoom=1",context);
+vm.runInContext("region='South'; southSubmap='South'",context);
+const southPin=vm.runInContext("verifiedMapPins('South')",context);
+vm.runInContext("southSubmap='Southeast'",context);
+const southeastPin=vm.runInContext("verifiedMapPins('South')",context);
+vm.runInContext("southSubmap='PirateCove'",context);
+const covePin=vm.runInContext("verifiedMapPins('South')",context);
+assert.ok(southPin.includes('detail(61)')&&!southPin.includes('detail(63)')&&!southPin.includes('detail(66)'));
+assert.ok(southeastPin.includes('detail(63)')&&!southeastPin.includes('detail(61)')&&!southeastPin.includes('detail(66)'));
+assert.ok(covePin.includes('detail(66)')&&!covePin.includes('detail(63)')&&!covePin.includes('detail(61)'));
+// Map touch simulation: bounds respected and zoom can reset.
+const mockViewport={clientWidth:360,clientHeight:360,getBoundingClientRect:()=>({left:0,top:0})};
+const mockStage={style:{}};
+vm.runInContext("document.getElementById=(id)=>id==='regionalMapViewport'?__viewport:id==='regionalMapStage'?__stage:{style:{}}",vm.createContext(context));
+context.__viewport=mockViewport;context.__stage=mockStage;
+vm.runInContext("mapZoom=1;mapOffsetX=0;mapOffsetY=0;zoomRegionalMap(1.5)",context);
+assert.ok(vm.runInContext('mapZoom',context)>1,'Zoom button increases map scale');
+vm.runInContext('resetRegionalMap()',context);
+assert.equal(vm.runInContext('mapZoom',context),1,'Reset restores 1× scale');
 
 assert.match(html, /map-activity-button/,'Map activity affordance present');
 assert.match(html, /function updateSearch/,'Search focus fix present');
