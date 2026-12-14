@@ -49,6 +49,11 @@ for(const d of east) {
 }
 assert.match(html,/function verifiedRegionGuide/,'Wiki guide available');
 assert.match(html,/function openOnMap/,'Planner can open mapped source');
+assert.match(html,/function mapTouchMove/,'Touch pan and pinch handling present');
+assert.match(html,/function zoomRegionalMap/,'Zoom buttons supported');
+assert.match(html,/function verifiedMapPins/,'Reviewed-only map pins supported');
+assert.match(html,/d\.verifiedPin\.status==='reviewed'/,'Unreviewed map coordinates cannot render');
+
 for(const d of sources)assert.equal(d.pos,undefined,'No synthetic coordinates: '+d.title);
 for(const d of sources.filter(d=>d.type==='location')) {
  assert.ok(d.locationNote?.length>10,'Every fixed-location source has written directions: '+d.title);
