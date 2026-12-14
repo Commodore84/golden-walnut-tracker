@@ -80,6 +80,13 @@ try {
   await page.waitForSelector('#regionalMapViewport');
   assert.equal(await page.evaluate(()=>SOURCES.filter(d=>d.verifiedPin?.map==='North').length),16,'Sixteen underlying North coordinates');
   assert.ok(await page.locator('.detail-map-pin').count()>=5,'Clickable North markers/clusters rendered');
+  const walnutMarker=await page.locator('.detail-map-pin:not(.cluster)').first().evaluate(el=>{
+    const symbol=getComputedStyle(el,'::before');
+    const tileWidth=document.getElementById('regionalMapViewport').clientWidth/MAP_TILE_SIZE.North[0];
+    return {visibleSize:parseFloat(symbol.width),tileWidth,hitSize:el.getBoundingClientRect().width};
+  });
+  assert.ok(walnutMarker.visibleSize<=walnutMarker.tileWidth,'Visible walnut fits inside one map tile');
+  assert.ok(walnutMarker.hitSize>=25,'Small visible markers retain a usable tap target');
   await page.locator('.detail-map-pin').first().click();
   assert.ok(await page.getByRole('dialog').isVisible(),'Pin opens detail modal');
   await page.getByRole('dialog').locator('button').first().click();
