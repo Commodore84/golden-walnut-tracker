@@ -72,9 +72,46 @@ function parseBackup(text){
  if(j.app!=='walnut-companion'||j.version!==2)throw Error('Unsupported backup format');
  return sanitizeStore(j);
 }
-let store;try{store=JSON.parse(localStorage.getItem('walnut-companion-v2')||'null')}catch{};if(!store||!Array.isArray(store.farms)||!store.farms.length)store={farms:[makeFarm('My Farm')],current:0};try{store=sanitizeStore(store)}catch{store={farms:[makeFarm('My Farm')],current:0}}
+const STORAGE_KEY='walnut-companion-v2';
+let store,storageRecoveryRaw=null,storageHealth='ok';
+let savedText=null;
+try{savedText=localStorage.getItem(STORAGE_KEY)}catch{storageHealth='unavailable'}
+if(savedText!==null){
+ try{store=sanitizeStore(JSON.parse(savedText))}
+ catch{storageRecoveryRaw=savedText;storageHealth='corrupt'}
+}
+if(!store)store={farms:[makeFarm('My Farm')],current:0};
+let lastSavedSnapshot=JSON.stringify(store);
 const farm=()=>store.farms[store.current];const n=d=>safeInt(farm().progress[d.id],d.count);const collected=()=>SOURCES.reduce((a,d)=>a+n(d),0);const spent=()=>UPGRADES.reduce((a,u)=>a+(farm().purchases[u.id]?u.cost:0),0);const balance=()=>collected()-spent();const has=id=>!!farm().purchases[id];const ready=id=>!!farm().flags[id];
-function save(){try{localStorage.setItem('walnut-companion-v2',JSON.stringify(store))}catch{toast('Storage unavailable. Export a backup.')}}
+function save(){
+ if(storageRecoveryRaw!==null){toast('Saved data needs recovery. Download it or choose Start fresh.');return false}
+ try{
+  const serialized=JSON.stringify(store);
+  localStorage.setItem(STORAGE_KEY,serialized);
+  lastSavedSnapshot=serialized;
+  storageHealth='ok';
+  return true;
+ }catch{
+  store=JSON.parse(lastSavedSnapshot);
+  storageHealth='unavailable';
+  toast('Save failed; latest change reverted. Export a backup.');
+  return false;
+ }
+}
+function downloadDamagedSave(){
+ if(storageRecoveryRaw===null)return;
+ const blob=new Blob([storageRecoveryRaw],{type:'application/json'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='walnut-tracker-unreadable-save.json';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function resetDamagedSave(){
+ if(storageRecoveryRaw===null||!confirm('Replace the unreadable local save? Download the original data first.'))return;
+ const raw=storageRecoveryRaw;
+ storageRecoveryRaw=null;
+ if(!save()){storageRecoveryRaw=raw;draw();return}
+ draw();toast('New empty farm saved');
+}
 let tab='map',region='All',filter='remaining',method='all',query='',selected=null,zoom=1, lastSelected=0;
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2400)}
@@ -93,7 +130,7 @@ function updateCount(id,newN){
 function updatePurchase(id,yes){const u=upgradeById[id];if(!u)return;const was=has(id);if(yes&&!was){const req=u.requires.filter(r=>!(upgradeById[r]?has(r):ready(r)));if(req.length){toast('First complete: '+req.map(pretty).join(', '));return}if(balance()<u.cost){toast('Not enough walnuts available');return}}if(!yes&&was){const dependent=UPGRADES.filter(x=>has(x.id)&&x.requires.includes(id)).map(x=>x.name);if(dependent.length&&!confirm('Reversing this upgrade also reverses: '+dependent.join(', ')+'. Continue?'))return;function cascade(x){delete farm().purchases[x];for(const v of UPGRADES.filter(v=>has(v.id)&&v.requires.includes(x)))cascade(v.id)}cascade(id)}else if(yes)farm().purchases[id]=true;save();draw();toast(yes?'Purchase recorded and planner updated':'Purchase reversed')}
 function pretty(k){return upgradeById[k]?.name||({snail:'Rescue Professor Snail',scrap4:'Read Journal Scrap #4',scrap6:'Read Journal Scrap #6',scrap10:'Read Journal Scrap #10',forge:'Reach the Volcano Forge',rain:'Rainy island day',pirates:'Pirate night'}[k]||k)}
 function setFlag(k,v){farm().flags[k]=v;save();draw()}
-function stats(){let c=collected(),s=spent();return `<div class="statrow"><div class="stat"><strong>${c}<span class="muted"> / 130</span></strong><span>Collected</span></div><div class="stat"><strong>${s}</strong><span>Spent</span></div><div class="stat"><strong style="color:${c-s<0?'#ffb7a8':'#eecb7b'}">${c-s}</strong><span>Unspent</span></div></div><div class="bar"><div style="width:${Math.min(100,c/130*100)}%"></div></div><div class="row small muted"><span>${130-c} walnuts remaining</span><span>Qi's room: ${c>=100?'Unlocked':'Need '+(100-c)+' more'}</span></div>${c<s?'<div class="notebox" style="margin-top:9px">Recorded purchases exceed tracked walnuts. Mark earlier collected walnuts in Setup or correct the purchases.</div>':''}`}
+function stats(){let c=collected(),s=spent();return `<div class="statrow"><div class="stat"><strong>${c}<span class="muted"> / 130</span></strong><span>Collected</span></div><div class="stat"><strong>${s}</strong><span>Spent</span></div><div class="stat"><strong style="color:${c-s<0?'#ffb7a8':'#eecb7b'}">${c-s}</strong><span>Unspent</span></div></div><div class="bar"><div style="width:${Math.min(100,c/130*100)}%"></div></div><div class="row small muted"><span>${130-c} walnuts remaining</span><span>Qi's room: ${c>=100?'Unlocked':'Need '+(100-c)+' more'}</span></div>${c<s?'<div class="notebox" style="margin-top:9px">Recorded purchases exceed tracked walnuts. Mark earlier collected walnuts in Setup or correct the purchases.</div>':''}${storageRecoveryRaw!==null?'<div class="notebox" role="alert"><b>Saved progress could not be loaded.</b> The original local data has not been overwritten. Download it before choosing to start fresh, or import a valid backup from Farm profiles.<div class="controls" style="margin-top:7px"><button class="btn sm" onclick="downloadDamagedSave()">Download unreadable save</button><button class="btn sm danger" onclick="resetDamagedSave()">Start fresh</button></div></div>':storageHealth==='unavailable'?'<div class="notebox" role="alert">Progress could not be saved to this browser. Recent changes are reverted. Export your existing data before leaving.</div>':''}`}
 function draw(){document.getElementById('farmLabel').textContent=farm().name;document.getElementById('stats').innerHTML=stats();document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.getElementById('body').innerHTML=tab==='map'?mapView():tab==='plan'?planView():tab==='activities'?activityView():listView()}
 function regionCount(r){let ds=SOURCES.filter(d=>d.region===r);return [ds.reduce((a,d)=>a+n(d),0),ds.reduce((a,d)=>a+d.count,0)]}
 function regionChoices(){return `<div class="controls" style="margin:10px 0">${['All','East','North','West','South'].map(r=>`<button class="chip ${r===region?'active':''}" onclick="changeRegion('${r}')">${r==='All'?'Island overview':r}</button>`).join('')}</div>`}
@@ -313,7 +350,10 @@ async function importBackup(file){
  try{
   const restored=parseBackup(await file.text());
   if(!confirm('Replace all local farm profiles with this backup?'))return;
-  store=restored;save();selected=null;closeModal();draw();toast('Backup imported');
+  const previous=store,previousRecovery=storageRecoveryRaw;
+  store=restored;storageRecoveryRaw=null;
+  if(!save()){store=previous;storageRecoveryRaw=previousRecovery;draw();return}
+  selected=null;closeModal();draw();toast('Backup imported');
  }catch(e){toast('Import failed: '+e.message)}
 }
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;draw()});draw();
