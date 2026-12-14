@@ -69,7 +69,7 @@ assert.match(html,/function regionCoordinateStatus/,'Coordinate verification sta
 assert.match(html,/const MAP_TILE_SIZE=/,'Map fallback uses native game tile dimensions');
 assert.match(html,/const WIKI_IMAGE_HASHES=/,'Wiki thumbnail sources use direct static file hashes');
 assert.match(html,/Schematic tile grid shown/,'Map failure has informative fallback');
-assert.match(html,/CalderaDistances\\.png/,'Forge map geometry linked');
+assert.match(html,/CalderaDistances\.png/,'Forge map geometry linked');
 
 
 const north=sources.filter(d=>d.region==='North');
