@@ -26,7 +26,10 @@ while(offset<icon.length){
  if(kind==='IEND'){sawEnd=true;break}
 }
 assert.ok(sawEnd&&offset===icon.length,'PNG complete and free of extra/corrupt bytes');
-assert.ok(inflateSync(Buffer.concat(idat)).length>=180*181,'PNG pixel stream decompresses');
+const channels=icon[25]===3?1:icon[25]===2?3:icon[25]===6?4:0;
+assert.ok(channels,'Supported PNG color type');
+const rowBytes=Math.ceil(180*channels*icon[24]/8);
+assert.equal(inflateSync(Buffer.concat(idat)).length,180*(rowBytes+1),'PNG pixel stream decompresses at source bit depth');
 
 assert.match(html,/apple-mobile-web-app-capable/);
 assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-tilted-180-v21.png"/);
