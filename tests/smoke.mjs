@@ -59,18 +59,21 @@ const eastSources=sources.filter(d=>d.region==='East');
 assert.equal(eastSources.length,5);
 assert.equal(eastSources.filter(d=>d.imageVerified).length,5,'All five East sources have Wiki screenshots');
 for(const d of eastSources) {
- assert.equal(d.coordinateStatus,'unverified','East positions remain unverified');
- assert.equal(d.verifiedPin,undefined,'No speculative East marker may render');
+ if([3,6].includes(d.id)){
+  assert.equal(d.verifiedPin?.status,'reviewed','East bush cross-referenced');
+  assert.deepEqual(Array.from(d.verifiedPin.mapTiles),[43,60]);
+  assert.equal(d.verifiedPin.map,'East');
+ }else assert.equal(d.verifiedPin,undefined,'Interior or puzzle source has no ungrounded East pin');
 }
 assert.match(html,/function regionCoordinateStatus/,'Coordinate verification status visible');
 
 const north=sources.filter(d=>d.region==='North');
 const pinned=north.filter(d=>d.verifiedPin?.status==='reviewed');
-assert.equal(pinned.length,16,'Sixteen North outdoor pins backed by game-tile evidence');
-assert.equal(north.filter(d=>d.verifiedTile?.map==='Caldera').length,2,'Two Forge pins belong to separate Caldera map');
+assert.equal(pinned.length,18,'Sixteen North outdoor pins plus two Forge pins');
+assert.equal(north.filter(d=>d.verifiedPin?.map==='Caldera').length,2,'Two Forge pins belong to Caldera map');
 assert.equal(north.find(d=>d.id===68).verifiedPin,undefined,'Conflicting lava-river coordinate is not published');
 assert.ok(north.find(d=>d.id===68).coordinateNote.includes('disagree'));
-for(const d of pinned) {
+for(const d of pinned.filter(d=>d.verifiedPin.map==='North')) {
  const p=d.verifiedPin;
  assert.equal(p.map,'North');
  assert.equal(p.mapTiles[0],70);
@@ -80,6 +83,13 @@ for(const d of pinned) {
  assert.ok(Math.abs(p.y-(p.tileY+.5)*100/90)<0.001,'Tile Y aligns with image '+d.id);
  assert.ok(p.tileX>=0&&p.tileX<70&&p.tileY>=0&&p.tileY<90);
 }
+for(const d of pinned.filter(d=>d.verifiedPin.map==='Caldera')){
+ const p=d.verifiedPin;
+ assert.deepEqual(Array.from(p.mapTiles),[48,48]);
+ assert.ok(Math.abs(p.x-(p.tileX+.5)*100/48)<.001);
+ assert.ok(Math.abs(p.y-(p.tileY+.5)*100/48)<.001);
+}
+assert.equal(sources.filter(d=>d.verifiedPin?.status==='reviewed').length,39,'Total 39 calibrated pins');
 assert.equal(sources.reduce((n,d)=>n+d.count,0),130);
 assert.match(html,/function openMapGroup/,'Nearby pins are grouped for touch');
 assert.match(html,/verifiedMapPins\(region\)/,'North map renders pins');
