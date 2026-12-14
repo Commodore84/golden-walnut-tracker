@@ -107,3 +107,24 @@ The second lava-river bush (source 68) remains **unresolved**: independent publi
 ## Run 7 mobile-browser QA
 
 A separate GitHub Actions workflow, `Mobile Browser QA`, uses Playwright Chromium mobile emulation at **320**, **390**, and **402** CSS-pixel widths. It checks horizontal overflow, map pin/detail navigation, zoom buttons, simulated touch pinch, south/forge submaps, and image-failure fallback, and uploads screenshots as a workflow artifact. It runs on Ubuntu 24.04 to support the Playwright browser environment. Chromium emulation is **not a physical iPhone Safari test**; image availability may also vary by Wiki network and browser hotlink policies.
+
+
+## Run 8 — Remaining fixed-source audit and evidence classifications
+
+The official [Golden Walnut guide](https://stardewvalleywiki.com/Golden_Walnut) describes source mechanisms and locations but does not enumerate game-tile coordinates. The independent [stardew.app coordinate list](https://stardew.app/island/walnuts) and [HundoDex](https://stardewvalley.hundodex.com/ginger-island/walnuts) distinguish position information from puzzle rewards.
+
+- **39 map pins** remain calibrated and displayed. No speculative exterior or interior marker was added in this run.
+- **18 fixed-source records intentionally lack map pins:** Island East (banana shrine, Leo's hut tree, Gem Birds shrine); Island West (three Gourmand Frog challenges, shipwreck interior, whack-a-mole, Pirate's Wife, Crystal Cave); Island North (six Field Office rewards and one disputed lava-river bush); Island South (Mermaid puzzle).
+- **Shipwreck:** A separately published interior coordinate (2,4) is recorded. The Wiki's [Shipwreckindoor.PNG](https://stardewvalleywiki.com/File:Shipwreckindoor.PNG) is a 262×309 cropped screenshot, not a tile-aligned map. Showing (2,4) as a pin on the outside West map or directly on that screenshot would mislead.
+- **Leo's hut:** The original `Island_Hut` game map is 16×16 tiles ([map catalogue](https://stardew.gs/maps/browse/)). The Walnut Wiki depicts the interior but provides no reviewed tree tile on a matching complete interior map. Keep written instructions.
+- **Field Office:** Large Animal (6), Snake (3), Frog (1), Bat (1), and the Purple Flower and Purple Starfish surveys (1 each) are collection or quiz rewards rather than separate outdoor bush pickups. Keep them grouped in the Field Office guide.
+- **Gem Birds, Mermaid, Crystal Cave, Gourmand Frog, Whack-a-Mole, Pirate's Wife:** multi-step or single-occasion reward challenges. One point representing the *reward pickup* would be misleading. Existing directions and source image links remain accessible.
+- **Lava-river bush #2:** Genuine published data conflict remains. [stardew.app](https://stardew.app/island/walnuts) says **(5,39)**, while [Vestigo](https://vestigo.gg/en/stardew-valley/island) and [HundoDex](https://stardewvalley.hundodex.com/ginger-island/walnuts) say **(5,30)**. The [official Wiki](https://stardewvalleywiki.com/Golden_Walnut) confirms *two bushes in the river clearing* without publishing either coordinate. Neither tile is yet substantiated as the canonical in-game point, so no pin is displayed.
+
+### Completion and accessibility
+
+Every unmapped fixed-source record now carries a reason shown in its details and regional list. Individual activity counters are separate from atomic reward checkboxes. Multi-walnut fixed rewards such as the Banana Shrine (3) and Field Office large animal (6) are tested for correct completion and reversal without changing the 130-walnut ledger.
+
+Modal dialogs now receive focus, support Escape to close, and restore focus to the element from which they were opened. Walnut checkboxes and activity counter buttons have descriptive accessible names. Mobile browser regression checks cover key activation, Escape, one reward's persistence after reload, and completion reversal.
+
+This is still **Chromium mobile emulation**. Native iOS Safari and VoiceOver behavior need physical-device acceptance testing.
