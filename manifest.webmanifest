@@ -1,0 +1,11 @@
+{
+  "name": "Golden Walnut Tracker",
+  "short_name": "Walnut Tracker",
+  "description": "Track all 130 Golden Walnuts on Stardew Valley Ginger Island",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10291f",
+  "theme_color": "#15372d",
+  "orientation": "portrait-primary"
+}
