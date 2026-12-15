@@ -37,6 +37,8 @@ Share Sheet destinations, VoiceOver, physical touch or iPhone storage behavior.
    no progress is lost and the app doesn't claim iCloud backup succeeded.
    If Share Sheet file sharing is unavailable, confirm normal download fallback.
 
+The Restore Backup control is now a semantic button. Declining a restore or selecting an invalid file leaves the current farm data intact and allows the same file to be selected again.
+
 ## Current limits
 - iCloud Drive backup is **manual**, while local progress saving is automatic.
 - The installed Home Screen PWA and Safari can have separate local storage;
