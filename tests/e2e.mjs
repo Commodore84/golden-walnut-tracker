@@ -148,6 +148,18 @@ assert.equal(run('store.farms[0].routeSessions.custom.currentId'),4,'First farm 
 assert.equal(run('store.farms[1].history.length'),1,'Second farm Undo history recovered');
 assert.equal(run('backupData().version'),2,'Recovery does not change backup schema');
 
+// V4 Run 3: grouped reminders persist until every related award is completed.
+fresh();
+run("farm().purchases.north=true;save()");
+assert.ok(run("contextualReminderItems().some(item=>item.id==='volcano')"));
+assert.ok(run("contextualReminderItems().some(item=>item.id==='fossils')"));
+run("farm().progress[55]=byId[55].count;farm().progress[42]=byId[42].count;save()");
+assert.ok(run("contextualReminderItems().some(item=>item.id==='volcano')"),'Volcano tip remains for unfinished monsters and crates');
+assert.ok(run("contextualReminderItems().some(item=>item.id==='fossils')"),'Fossil tip remains for unfinished Field Office awards');
+run("for(const id of [56,57,43,44,45])farm().progress[id]=byId[id].count;save()");
+assert.equal(run("contextualReminderItems().some(item=>item.id==='volcano')"),false,'Completed Volcano group tip disappears');
+assert.equal(run("contextualReminderItems().some(item=>item.id==='fossils')"),false,'Completed Field Office group tip disappears');
+
 // Every unpinned fixed-source record is classified by verified collection mechanism.
 const unmapped=sources.filter(d=>d.type==='location'&&!d.verifiedPin);
 assert.equal(unmapped.length,18);
