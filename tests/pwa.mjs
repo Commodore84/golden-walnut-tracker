@@ -34,7 +34,7 @@ assert.equal(inflateSync(Buffer.concat(idat)).length,180*(rowBytes+1),'PNG pixel
 assert.match(html,/apple-mobile-web-app-capable/);
 assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="default">/,'Opaque iOS status bar');
 assert.match(html, /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*600px\)/,'Standalone-only iPhone safe-area adjustment');
-assert.match(html, /html, body \{ background:#15372d; \}/,'Solid green standalone background');
+assert.match(html, /html,body\{background:#15372d\}/,'Solid green standalone background');
 assert.match(html, /<div class="ios-status-surface" aria-hidden="true"><\/div>/,'Opaque status surface is present at first paint');
 assert.match(html, /\.ios-status-surface\{[\s\S]*?position:fixed;[\s\S]*?top:0;left:0;right:0;[\s\S]*?background-color:#15372d;/,'Full-width fixed opaque top color extension');
 assert.match(html, /padding-top:calc\(max\(44px, env\(safe-area-inset-top, 0px\)\) \+ 13px\)/,'Header below fixed status surface');
