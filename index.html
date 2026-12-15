@@ -590,7 +590,18 @@ function salmenceSection(d){
 function salmenceVideo(section){const item=SALMENCE_SECTIONS.find(x=>x.id===section);return 'https://www.youtube.com/watch?v=lSg8eBIfmuk&t='+(item?item.time:0)+'s'}
 function salmenceRoute(){const rank=Object.fromEntries(SALMENCE_SECTIONS.map((x,i)=>[x.id,i]));return [...SOURCES].sort((a,b)=>rank[salmenceSection(a)]-rank[salmenceSection(b)]||a.id-b.id)}
 function areaRoute(){const order={East:0,North:1,West:2,South:3,All:4};return [...SOURCES].sort((a,b)=>order[a.region]-order[b.region]||(a.region==='North'&&b.region==='North'?(a.zone==='Volcano')-(b.zone==='Volcano'):0)||a.id-b.id)}
-function progressionRoute(){const order={East:0,North:1,West:2,All:3,South:4};return [...SOURCES].sort((a,b)=>order[a.region]-order[b.region]||(a.region==='North'&&b.region==='North'?(a.zone==='Volcano')-(b.zone==='Volcano'):0)||a.id-b.id)}
+function progressionPhase(d){
+ if(d.region==='East')return 0;
+ if(d.region==='North'&&d.zone!=='Volcano'&&d.kind!=='office')return 1;
+ if(d.region==='West'&&![8,9,10,11,21].includes(d.id))return 2;
+ if([8,9,10,11].includes(d.id))return 3;
+ if(d.kind==='office')return 4;
+ if(d.zone==='Volcano')return 5;
+ if(d.id===21)return 6;
+ if(d.region==='South')return 7;
+ return 8;
+}
+function progressionRoute(){return [...SOURCES].sort((a,b)=>progressionPhase(a)-progressionPhase(b)||a.id-b.id)}
 function completeCustomOrder(order){
  const used=new Set();const all=[];
  for(const id of Array.isArray(order)?order:[]){if(byId[id]&&!used.has(id)){used.add(id);all.push(id)}}
