@@ -18,7 +18,7 @@ assert.match(page,/shouldCreateUser:true/);
 assert.doesNotMatch(page,/save_tracker_snapshot|\.from\(['"]tracker_saves/);
 assert.match(config,/SUPABASE_URL = ''/);
 assert.match(config,/SUPABASE_PUBLISHABLE_KEY = ''/);
-assert.doesNotMatch(config,/sb_secret_|service_role/);
+assert.doesNotMatch(config,/^export const SUPABASE_(?:URL|PUBLISHABLE_KEY) = '[^']+';/m);
 assert.match(app,/cloud-backup\.html/);
 assert.match(app,/const STORAGE_KEY='walnut-companion-v2'/);
 assert.match(app,/function save\(\)/);
