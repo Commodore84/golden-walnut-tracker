@@ -2,9 +2,13 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/supabase-cloud-foundation]
     paths:
       - index.html
+      - cloud-backup.html
+      - cloud-config.js
+      - supabase/schema.sql
+      - tests/cloud-foundation.mjs
       - tests/browser.mjs
       - tests/offline.mjs
       - sw.js
@@ -34,8 +38,12 @@ jobs:
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps ${{ matrix.engine }}
-      - name: Verify PWA contracts
-        run: node tests/pwa.mjs
+      - name: Verify core and cloud foundation contracts
+        run: |
+          node tests/smoke.mjs
+          node tests/e2e.mjs
+          node tests/pwa.mjs
+          node tests/cloud-foundation.mjs
       - name: Test mobile browser
         env:
           QA_ENGINE: ${{ matrix.engine }}
