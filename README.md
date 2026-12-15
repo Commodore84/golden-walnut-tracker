@@ -57,3 +57,23 @@ Audited all **17 multi-walnut source records** against the [Stardew Valley Wiki 
 
 These modes affect the Checklist, details dialog, and guided-route **Collected** action. Existing partial counts in earlier saves remain valid rather than being silently normalized. The undoable, bounded (100-item) collection/purchase history lives independently in each farm profile; Undo reverses only the most recent history entry, including a cascading purchase reversal as a single event. Legacy farms load with an empty history rather than fabricated past events. Existing JSON backup format/version remains valid and preserves new history.
 
+
+## Run 22 — verified offline readiness and asset-rights audit (2026-12-15)
+
+The app currently references **8 external map images and 53 unique Wiki-hosted guide screenshots** (61 unique image URLs). Chromium and WebKit mobile QA include an online-load audit of every URL, map/error fallback inspection, and an offline shell/cache regression. Availability is tested at build time; the Wiki can still be unreachable in the field.
+
+### Rights and offline eligibility
+
+The [Wiki's site license](https://stardewvalleywiki.com/Stardew_Valley_Wiki:About) is CC BY-NC-SA 3.0 **except developer-owned images, art, and lore**. The [game-image license template](https://stardewvalleywiki.com/Template:License_CA) identifies copyrighted ConcernedApe game imagery as freely usable **on that wiki**, not generally licensed for redistribution or bulk storage in third-party apps. A thumbnail loading publicly does not supply such permission. Therefore the eight Wiki game maps and 53 Wiki guide screenshots are **not added to our deploy or optional offline cache**. Their links, attribution and existing schematic/written fallbacks remain available; third-party videos and pages require connectivity. If explicit permission is obtained later, eligibility can be reevaluated per asset.
+
+### App shell only — optional Prepare for Offline Play
+
+Access **Farm Profiles → Offline readiness**. This checks or re-downloads the five first-party, same-origin files to the preexisting `golden-walnut-shell-v21` service worker cache: `index.html`, `manifest.webmanifest`, and three installation PNGs. It reports progress item by item, verifies each cache entry, shows cached response bytes and browser-reported **origin usage/quota estimate** (if supported), and reports failures clearly. The app's written collection directions, checklists, farm data, backup and guide logic are already bundled in `index.html`. The optional action does **not** fetch or cache third-party imagery, alter game data, clear caches, or write local farm state. Intermittent/offline networks, Cache Storage restrictions and quota exceptions leave successful existing entries intact; only real cache verification grants the "ready" label. Cached website content can still be evicted by the browser.
+
+The app's map fallback is an original schematic grid with calibrated pins where supported; it is not a replacement game screenshot. Wiki previews use a visible failure fallback and source links. Offline video/Wiki navigation is not available.
+
+### Storage and testing
+
+Shell size is measured from cached responses on the user's device, rather than inventing a remote download total. The storage quota estimate is a browser-dependent upper bound, **not** guaranteed available storage. Opaque cross-origin image caching would also have unpredictable quota accounting, which is another reason it is deliberately excluded.
+
+Regression coverage includes the 61-image inventory, first-party-only cache eligibility, successful preparation, simulated quota failure, offline reconnection behavior and farm-state isolation; mobile QA checks explanatory UI at 320/390/402 CSS pixels, and PWA contracts check shell-cache versioning. Linux WebKit emulation is not physical iPhone Home Screen QA. Physical iPhone installation, cold offline start and storage eviction remain device-level acceptance limitations.
