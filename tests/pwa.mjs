@@ -107,4 +107,41 @@ assert.match(await coldWithoutCache.text(),/Reconnect and open Golden Walnut Tra
 cached.set(scope+'index.html',cachedIndex);
 assert.equal(await navigate('https://another.test/index.html'),null,'Other origins are not intercepted');
 for(const name of ['walnut-tilted-180-v21.png','walnut-tilted-192-v21.png','walnut-tilted-512-v21.png'])assert.equal(cached.has(scope+name),true,name+' cached offline');
+
+// Failed update installs remove only the new incomplete cache and never delete
+// the older worker's working version.
+{
+ const failed={},deleted=[],keys=['golden-walnut-shell-v21','golden-walnut-shell-v23'];
+ const localSandbox={URL,Response,Promise,console,setTimeout,clearTimeout,AbortController,
+  self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{}},
+   skipWaiting:()=>{},addEventListener:(n,fn)=>failed[n]=fn},
+  caches:{open:async()=>({addAll:async()=>{throw Error('QuotaExceededError')},match:async()=>null}),
+   delete:async k=>{deleted.push(k);return true},keys:async()=>keys},
+  fetch:async()=>new Response('live')};
+ vm.runInNewContext(sw,localSandbox);
+ let installPromise;
+ failed.install({waitUntil:p=>installPromise=p});
+ await assert.rejects(installPromise,/QuotaExceededError/);
+ assert.deepEqual(deleted,['golden-walnut-shell-v23'],'Only failed new cache is discarded');
+ let activatePromise;
+ failed.activate({waitUntil:p=>activatePromise=p});
+ await assert.rejects(activatePromise,/New shell missing/);
+ assert.deepEqual(deleted,['golden-walnut-shell-v23'],'Failed activation leaves older shell cache intact');
+}
+// A hanging network navigation must fall back instead of waiting indefinitely.
+{
+ const stalled={},content=new Response('Previous cached shell');
+ const localSandbox={URL,Response,Promise,console,AbortController,clearTimeout:()=>{},
+  setTimeout:fn=>{queueMicrotask(fn);return 1},
+  self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{}},
+   skipWaiting:()=>{},addEventListener:(n,fn)=>stalled[n]=fn},
+  caches:{open:async()=>({match:async()=>content.clone(),put:async()=>{}})},
+  fetch:async(_req,options)=>new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true}))};
+ vm.runInNewContext(sw,localSandbox);
+ let answer;
+ stalled.fetch({request:{mode:'navigate',url:scope+'index.html'},respondWith:p=>answer=p});
+ const recovered=await answer;
+ assert.equal(await recovered.text(),'Previous cached shell','Stalled network served known-good shell');
+}
+
 console.log('PASS: PWA installation assets, PNG signature/dimensions, explicit worker activation, version cache replacement, online/offline navigation and isolated farm storage');
