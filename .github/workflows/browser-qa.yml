@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/ios-safearea-pin-contrast]
+    branches: [main, feat/planner-preparation-foundation]
     paths:
       - index.html
       - tests/browser.mjs

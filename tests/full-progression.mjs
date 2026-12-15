@@ -81,6 +81,12 @@ for(const route of fullRouteNames){
   // Explicitly start with a blocked Southeast walnut and test the shortcut.
   run("farm().customRoute=[63,...SOURCES.filter(d=>d.id!==63).map(d=>d.id)];save()");
  }
+ // Preparation status is not a walnut reward. Fresh farms must not claim
+ // a banana is already available. Older v2 backups default safely.
+ assert.equal(run("preparationStage('banana')"),'not-started');
+ assert.equal(run('plannerReady(byId[4])'),false,'Banana Shrine requires a banana');
+ assert.equal(run('collected()'),0,'Preparing does not award walnuts');
+ run("farm().prepMilestones.banana='ready';save()");
  const ids=run('plannerFullSequence().map(d=>d.id)');
  assert.equal(ids.length,69,route+' route includes every source');
  assert.equal(new Set(ids).size,69,route+' no duplicates');
@@ -103,6 +109,9 @@ for(const route of fullRouteNames){
     const can=run("upgradeById["+JSON.stringify(id)+"].requires.every(r=>upgradeById[r]?has(r):ready(r))&&balance()>=upgradeById["+JSON.stringify(id)+"].cost");
     if(can)run('updatePurchase('+JSON.stringify(id)+',true)');
    }
+  }
+  if(run("has('west')")){
+   run("for(const k of ['fieldCrops','melon','wheat','garlic'])farm().prepMilestones[k]=k==='fieldCrops'?'planted':'ready';save()");
   }
   const before=run('collected()');
   if(!run('routeSession()?.active'))run('routeResume()');
@@ -127,6 +136,8 @@ for(const route of fullRouteNames){
  assert.equal(parsed.farms[0].plannerRoute,route,route+' route preserved in v2 backup');
  assert.equal(parsed.farms[0].history.length,previous,route+' history restored');
  assert.equal(parsed.farms[0].purchases.resort,true,route+' purchases restored');
+ assert.equal(parsed.farms[0].prepMilestones.banana,'ready',route+' banana readiness backed up');
+ assert.equal(parsed.farms[0].prepMilestones.melon,'ready',route+' crop readiness backed up');
  assert.equal(Object.values(parsed.farms[0].progress).reduce((a,b)=>a+b,0),130,route+' all walnuts restored');
  if(route==='custom')assert.equal(parsed.farms[0].customRoute[0],63,'Custom ordering restored');
  // Undo is bounded to most recent change and must not mutate a different farm.
