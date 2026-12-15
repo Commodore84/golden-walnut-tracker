@@ -387,6 +387,10 @@ try {
    assert.equal(await page.evaluate(()=>offlineAudit().externals),61);
    assert.equal(await page.evaluate(()=>offlineAudit().firstParty),5);
    assert.equal(await page.evaluate(()=>collected()),1,'Inspection does not change active farm progress');
+   const beforeOfflineCheck=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+   await page.getByRole('button',{name:'Prepare for Offline Play'}).click();
+   assert.ok(await page.getByText(/Offline preparation unavailable in this browser or local file preview/).isVisible(),'Unsupported local caching fails visibly');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeOfflineCheck,'Failed readiness preparation never changes farm data');
    await page.keyboard.press('Escape');
    // Genuine browser download and file-input restore, not model-only simulated functions.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
