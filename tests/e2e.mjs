@@ -177,6 +177,36 @@ const htmlOffline=run('showOfflineReadiness.toString()');
 assert.ok(htmlOffline.includes('offlineStatus'),'Readiness screen refreshes status');
 assert.equal(JSON.stringify(run('backupData()')),noContentChanges,'Offline audit does not change saved farm data');
 
+// Run 22: simulate success, offline, and partial cache failure without touching farm data.
+const offlineSavedState=JSON.stringify(run('backupData()').farms);
+const simulatedCache=new Map(),failedOfflineUrls=new Set();
+const previousURL=context.URL;
+context.URL=URL;context.Request=Request;
+context.location={protocol:'https:',href:'https://example.test/tracker/index.html'};
+context.navigator={onLine:true,serviceWorker:{},storage:{estimate:async()=>({usage:1024,quota:10485760})}};
+context.caches={open:async()=>({
+ add:async req=>{if(failedOfflineUrls.has(req.url))throw Error('QuotaExceededError');simulatedCache.set(req.url,new Response('offline asset'))},
+ match:async url=>simulatedCache.get(url)||null
+})};
+getEl('offlineProgress').setAttribute=()=>{};
+assert.equal(run('offlineAvailable()'),true);
+await context.offlinePrepare();
+assert.equal(simulatedCache.size,5,'Only five same-origin assets were prepared');
+assert.ok(getEl('offlineStatus').textContent.includes('shell ready for offline use'));
+assert.equal(getEl('offlineProgress').value,5);
+assert.equal(JSON.stringify(run('backupData()').farms),offlineSavedState,'Preparation never edits farm data');
+const unavailableUrl='https://example.test/tracker/walnut-tilted-512-v21.png';
+simulatedCache.clear();failedOfflineUrls.add(unavailableUrl);
+await context.offlinePrepare();
+assert.equal(simulatedCache.size,4,'Quota failure leaves already cached assets intact');
+assert.ok(getEl('offlineStatus').textContent.includes('Incomplete preparation'),'Partial failure disclosed');
+context.navigator.onLine=false;
+await context.offlinePrepare();
+assert.equal(simulatedCache.size,4,'Offline reconnection failure does not delete valid cache entries');
+assert.ok(getEl('offlineStatus').textContent.includes('You are offline'));
+assert.equal(JSON.stringify(run('backupData()').farms),offlineSavedState,'Failed setup cannot change farm state');
+context.URL=previousURL;
+
 // Run 21: each multi-source award is either atomic or earned one-by-one.
 fresh();
 const partialIDs=[2,8,13,55,56,57,65];
