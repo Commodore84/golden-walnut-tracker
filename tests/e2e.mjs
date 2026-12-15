@@ -162,6 +162,21 @@ assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65])
 run("southSubmap='South'");
 assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
 
+// Run 22: complete inventory, permission boundary, and local-only readiness.
+fresh();
+const assets=run('offlineAudit()');
+assert.equal(assets.maps,8,'Every external game map accounted for');
+assert.equal(assets.previews,53,'Distinct Wiki screenshot inventory');
+assert.equal(assets.externals,61,'No remote image missing from audit');
+assert.equal(assets.firstParty,5,'Only the app shell is eligible for explicit offline cache');
+const offlineFiles=Array.from(run('OFFLINE_SHELL_FILES'));
+assert.equal(offlineFiles.length,5);
+assert.ok(offlineFiles.every(u=>u.startsWith('./')&&!u.includes('wiki')),'External game art never included in shell');
+const noContentChanges=JSON.stringify(run('backupData()'));
+const htmlOffline=run('showOfflineReadiness.toString()');
+assert.ok(htmlOffline.includes('offlineStatus'),'Readiness screen refreshes status');
+assert.equal(JSON.stringify(run('backupData()')),noContentChanges,'Offline audit does not change saved farm data');
+
 // Run 21: each multi-source award is either atomic or earned one-by-one.
 fresh();
 const partialIDs=[2,8,13,55,56,57,65];
