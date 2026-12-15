@@ -32,9 +32,11 @@ const rowBytes=Math.ceil(180*channels*icon[24]/8);
 assert.equal(inflateSync(Buffer.concat(idat)).length,180*(rowBytes+1),'PNG pixel stream decompresses at source bit depth');
 
 assert.match(html,/apple-mobile-web-app-capable/);
+assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="default">/,'Opaque iOS status bar');
 assert.match(html, /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*600px\)/,'Standalone-only iPhone safe-area adjustment');
-assert.match(html, /padding-top:calc\(max\(62px, env\(safe-area-inset-top, 0px\)\) \+ 18px\)/,'Dynamic Island blur clearance');
-assert.match(html, /padding-bottom:calc\(max\(34px, env\(safe-area-inset-bottom, 0px\)\) \+ 38px\)/,'Bottom home-indicator and rounded-corner clearance');
+assert.match(html, /html, body \{ background:#15372d; \}/,'Solid green standalone background');
+assert.match(html, /padding-top:calc\(env\(safe-area-inset-top, 0px\) \+ 8px\)/,'Safe-area-based header offset');
+assert.match(html, /padding-bottom:calc\(max\(34px, env\(safe-area-inset-bottom, 0px\)\) \+ 38px\)/,'Bottom home-indicator clearance');
 
 assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-tilted-180-v21.png"/);
 assert.match(html,/updateViaCache:'none'/);assert.match(html,/visibilitychange/);
