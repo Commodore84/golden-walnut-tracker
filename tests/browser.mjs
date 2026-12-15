@@ -378,6 +378,16 @@ try {
    assert.equal(await page.evaluate(()=>farm().name),'QA Test Farm');
    assert.equal(await page.evaluate(()=>collected()),1);
 
+   // Run 22: offline setup is honest on local previews and does not touch farms.
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
+   await page.getByRole('button',{name:'Offline readiness'}).click();
+   assert.ok(await page.getByRole('heading',{name:'Prepare for Offline Play'}).isVisible(),'Offline readiness reachable from farm management');
+   assert.ok(await page.getByText('8 Wiki game maps and 53 Wiki guide screenshots: online-only').isVisible(),'All remote images disclosed as online-only');
+   assert.ok(await page.getByText(/requires the installed HTTPS app/).isVisible(),'Local preview is not misidentified as offline-ready');
+   assert.equal(await page.evaluate(()=>offlineAudit().externals),61);
+   assert.equal(await page.evaluate(()=>offlineAudit().firstParty),5);
+   assert.equal(await page.evaluate(()=>collected()),1,'Inspection does not change active farm progress');
+   await page.keyboard.press('Escape');
    // Genuine browser download and file-input restore, not model-only simulated functions.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    const [download]=await Promise.all([
