@@ -95,6 +95,17 @@ try {
   await page.locator('nav.tabs [data-tab="plan"]').click();
   assert.ok(await page.getByRole('heading',{name:'Your Next Steps'}).isVisible());
   assert.equal(await page.locator('#plannerRouteChoice').inputValue(),'salmence','Salmence is the default guided route');
+  await page.getByRole('button',{name:'Start Route'}).click();
+  assert.equal(await page.evaluate(()=>routeSession().currentId),3,'Guided route starts at first Salmence source');
+  await page.getByRole('button',{name:'Skip for Now'}).click();
+  assert.equal(await page.evaluate(()=>routeSession().currentId),4,'Skip advances without collecting');
+  assert.equal(await page.evaluate(()=>n(byId[3])),0);
+  await page.getByRole('button',{name:'Collected',exact:true}).click();
+  assert.equal(await page.evaluate(()=>n(byId[4])),3,'Fixed reward collected atomically');
+  assert.equal(await page.evaluate(()=>routeSession().currentId),5,'Completion advances session');
+  assert.ok(await page.getByRole('button',{name:'Resume'}).isVisible(),'Resume remains available');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].routeSessions.salmence.currentId),5,'Session persisted');
+  await page.evaluate(()=>{farm().progress[4]=0;farm().routeSessions={};save();draw()});
   assert.ok(await page.locator('.planner-chapter a').first().getAttribute('href').then(url=>url.includes('lSg8eBIfmuk')),'Salmence chapter link is anchored to published video');
   await page.locator('#plannerRouteChoice').selectOption('wiki');
   assert.equal(await page.evaluate(()=>farm().plannerRoute),'wiki','Wiki area route selectable');
