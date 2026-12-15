@@ -77,3 +77,14 @@ The app's map fallback is an original schematic grid with calibrated pins where 
 Shell size is measured from cached responses on the user's device, rather than inventing a remote download total. The storage quota estimate is a browser-dependent upper bound, **not** guaranteed available storage. Opaque cross-origin image caching would also have unpredictable quota accounting, which is another reason it is deliberately excluded.
 
 Regression coverage includes the 61-image inventory, first-party-only cache eligibility, successful preparation, simulated quota failure, offline reconnection behavior and farm-state isolation; mobile QA checks explanatory UI at 320/390/402 CSS pixels, and PWA contracts check shell-cache versioning. Linux WebKit emulation is not physical iPhone Home Screen QA. Physical iPhone installation, cold offline start and storage eviction remain device-level acceptance limitations.
+
+
+## Run 23 — offline PWA reliability acceptance (2026-12-15)
+
+Run 22 was verified at production SHA `915a7ad8fe462f28cadd8c6a6e234b2888293848`, with successful Chromium and WebKit mobile QA. Run 23 isolates the app shell in `golden-walnut-shell-v23` (five first-party files), keeps third-party copyrighted Wiki images online-only, and does **not** alter localStorage farm saves. On a successful install, the worker verifies its new shell before removing obsolete tracker caches; a failed install discards only the incomplete new version. Updates still require the explicit Update app action when a new worker waits.
+
+Navigation is network-first with a four-second timeout and cached-shell fallback for network failures and server errors (including HTTP 503). Failed cache writes must not prevent online navigation. If cache eviction removes the shell and the device is offline, the service worker shows a recoverable 503 explanation instead of pretending the tracker can run; reconnecting and opening the site restores the shell. Wiki maps and screenshots are not cached; the existing schematic/fallback and text instructions remain.
+
+Regression tests explicitly simulate quota errors, failed worker installation, cache eviction, stalled network, server 503, reconnect/reload, and backup preservation. The HTTP-origin Playwright test exercises preparation and cached navigation and distinguishes Linux-WebKit limitations from verified browser behavior.
+
+**Physical iPhone acceptance required:** actual Safari Add to Home Screen installation, force-quit/cold offline launch, updates through the Home Screen PWA, OS storage eviction, app suspension/reopening, and on-device backup restoration. Playwright's Linux WebKit does not fully emulate installed iOS WebKit; no automated result proves native iOS cold-start reliability. Export a JSON farm backup before clearing website data or reinstalling.
