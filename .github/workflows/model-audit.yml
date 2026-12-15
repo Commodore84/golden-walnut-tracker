@@ -1,0 +1,22 @@
+name: Walnut model acceptance
+on:
+  push:
+    branches: [main, feat/walnut-final-ledger-planner-audit]
+    paths:
+      - index.html
+      - tests/**
+      - .github/workflows/model-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify source ledger, full route progression and backup model
+        run: |
+          node tests/smoke.mjs
+          node tests/e2e.mjs
+          node tests/full-progression.mjs
+          node tests/pwa.mjs

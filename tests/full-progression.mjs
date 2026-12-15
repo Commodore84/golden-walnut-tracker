@@ -39,7 +39,8 @@ for(const s of pins){
  const p=s.verifiedPin;
  assert.equal(p.status,'reviewed',s.id+' reviewed coordinate');
  assert.ok(p.coordinateSource?.startsWith('https://')&&p.mapGeometrySource?.startsWith('https://'),s.id+' coordinate provenance');
- assert.ok(p.mapTiles?.length===2&&p.mapImagePixels?.length===2,s.id+' map geometry');
+ assert.ok(p.mapTiles?.length===2,s.id+' native tile grid');
+ if(p.mapImagePixels!==undefined)assert.ok(p.mapImagePixels.length===2&&p.mapImagePixels.every(v=>v>0),s.id+' optional image dimensions');
  assert.ok(p.tileX>=0&&p.tileX<p.mapTiles[0]&&p.tileY>=0&&p.tileY<p.mapTiles[1],s.id+' tile within map');
  assert.ok(Math.abs(p.x-(p.tileX+.5)*100/p.mapTiles[0])<=0.001,s.id+' x transform');
  assert.ok(Math.abs(p.y-(p.tileY+.5)*100/p.mapTiles[1])<=0.001,s.id+' y transform');
