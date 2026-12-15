@@ -446,6 +446,64 @@ try {
    ]);
    assert.equal(shareFallback.suggestedFilename(),'ginger-island-walnut-backup.json');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),shareBefore,'Fallback does not modify farms');
+   // An unsupported canShare implementation may throw. It must still download safely.
+   const [throwsFallback]=await Promise.all([
+     page.waitForEvent('download'),
+     page.evaluate(async()=>{
+       const prior=Object.getOwnPropertyDescriptor(navigator,'canShare');
+       Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>{throw new TypeError('unsupported file sharing')}});
+       try{await shareBackup()}finally{if(prior)Object.defineProperty(navigator,'canShare',prior);else delete navigator.canShare}
+     })
+   ]);
+   assert.equal(throwsFallback.suggestedFilename(),'ginger-island-walnut-backup.json');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),shareBefore,'Thrown canShare does not mutate farm state');
+   // User-cancelled Share Sheets must not silently create a download.
+   const cancel=await page.evaluate(async()=>{
+     const s=Object.getOwnPropertyDescriptor(navigator,'share'),c=Object.getOwnPropertyDescriptor(navigator,'canShare');
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async()=>{throw new DOMException('cancelled','AbortError')}});
+     try{await shareBackup();return true}
+     finally{
+       if(s)Object.defineProperty(navigator,'share',s);else delete navigator.share;
+       if(c)Object.defineProperty(navigator,'canShare',c);else delete navigator.canShare;
+     }
+   });
+   assert.equal(cancel,true);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),shareBefore,'Cancel does not modify progress');
+   // Exercise the complete existing farm save model, not just a single walnut.
+   await page.evaluate(()=>{
+     farm().plannerRoute='custom';
+     farm().customRoute=[3,4,65];
+     farm().routeSessions.custom={currentId:4,skipped:[3],active:true};
+     farm().flags.rain=true;
+     farm().preps[29]=true;
+     farm().skips[12]=true;
+     farm().history.push({kind:'collection',id:3,before:0,after:1,label:'QA progress',at:Date.now()});
+     save();
+   });
+   const completeBackup=await page.evaluate(()=>JSON.stringify(backupData()));
+   await page.evaluate(()=>{
+     farm().plannerRoute='wiki';farm().customRoute=[];farm().routeSessions={};
+     farm().flags.rain=false;farm().preps[29]=false;farm().skips[12]=false;farm().history=[];
+     save();
+   });
+   page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
+   await page.locator('#backupinput').setInputFiles({name:'complete-backup.json',mimeType:'application/json',buffer:Buffer.from(completeBackup)});
+   await page.waitForFunction(()=>farm().plannerRoute==='custom');
+   const restoredFull=await page.evaluate(()=>({
+     farms:store.farms.length,route:farm().plannerRoute,custom:farm().customRoute,
+     session:farm().routeSessions.custom,flag:farm().flags.rain,
+     preparation:farm().preps[29],skip:farm().skips[12],history:farm().history.length
+   }));
+   assert.equal(restoredFull.farms,2);
+   assert.equal(restoredFull.route,'custom');
+   assert.deepEqual(restoredFull.custom,[3,4,65]);
+   assert.deepEqual(restoredFull.session,{currentId:4,skipped:[3],active:true});
+   assert.equal(restoredFull.flag,true);
+   assert.equal(restoredFull.preparation,true);
+   assert.equal(restoredFull.skip,true);
+   assert.ok(restoredFull.history>0);
    // Genuine browser download and file-input restore, not model-only simulated functions.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    const [download]=await Promise.all([

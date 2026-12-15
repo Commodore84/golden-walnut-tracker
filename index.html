@@ -1205,11 +1205,22 @@ function exportBackup(){
 }
 async function shareBackup(){
  const file=backupFile();
- // iOS Share Sheet offers Save to Files; user explicitly selects iCloud Drive.
- // Opening a share sheet does not prove the destination was saved.
- if(typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})){
+ // iOS Share Sheet can offer Save to Files; the user chooses the destination.
+ // A resolved share promise does not establish that a file reached iCloud.
+ let canShareFile=false;
+ try{
+  canShareFile=typeof navigator.share==='function' &&
+   typeof navigator.canShare==='function' && navigator.canShare({files:[file]});
+ }catch(error){
+  // Some browsers throw rather than returning false for unsupported file shares.
+  canShareFile=false;
+ }
+ if(canShareFile){
   try{await navigator.share({files:[file],title:'Golden Walnut Tracker backup'});return}
-  catch(error){if(error?.name==='AbortError')return;toast('Sharing unavailable; downloading backup instead.')}
+  catch(error){
+   if(error?.name==='AbortError')return; // Intentional cancel: do not download.
+   toast('Sharing unavailable; downloading backup instead.');
+  }
  }else toast('File sharing unavailable; downloading backup instead.');
  exportBackup();
 }
