@@ -994,7 +994,7 @@ function showPrerequisites(){const flags=[['snail','Rescued Professor Snail (aft
    offline caching. Wiki game screenshots and maps remain linked online only. */
 const OFFLINE_SHELL_FILES=['./index.html','./manifest.webmanifest',
  './walnut-tilted-180-v21.png','./walnut-tilted-192-v21.png','./walnut-tilted-512-v21.png'];
-const OFFLINE_SHELL_CACHE='golden-walnut-shell-v21';
+const OFFLINE_SHELL_CACHE='golden-walnut-shell-v23';
 let offlinePreparing=false;
 const offlineAvailable=()=>location.protocol==='https:'&&typeof caches!=='undefined'&&!!navigator.serviceWorker;
 const offlineFmt=n=>Number.isFinite(n)?(n<1024?Math.round(n)+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB'):'not available';
