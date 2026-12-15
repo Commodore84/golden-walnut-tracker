@@ -16,6 +16,8 @@ on:
       - scripts/build_icons.py
       - tests/pwa.mjs
       - tests/full-progression.mjs
+      - tests/e2e.mjs
+      - PLANNER_PREPARATION_AUDIT.md
       - .github/workflows/model-audit.yml
       - .github/workflows/browser-qa.yml
 permissions:
