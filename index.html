@@ -337,6 +337,7 @@ function resetDamagedSave(){
 }
 let tab='map',region='All',filter='remaining',method='all',query='',selected=null,zoom=1, lastSelected=0;
 let checklistExpandedRegion='East',checklistMethodsOpen=false,plannerShowAll=false,plannerExpanded=null;
+let plannerUtility=null,parrotChoice='',parrotPhrase='',reconcileGameTotal='',reconcileGameWallet='';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(msg){const e=document.getElementById('toast');e.textContent=msg;e.style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display='none',2400)}
 const permanent=['north','west','digsite','farmhouse','resort','trader','express','mailbox','obelisk','volcanobridge','volcanoexit','snail','scrap4','scrap6','scrap10','forge'];
