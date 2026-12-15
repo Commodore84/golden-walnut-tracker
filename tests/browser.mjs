@@ -162,6 +162,26 @@ try {
   assert.ok(await page.getByText(/Unspent-wallet difference/).isVisible());
   assert.equal(await page.evaluate(()=>JSON.stringify(farm().progress)),beforeHint,'Tools must not alter recorded walnut progress');
   await page.getByRole('button',{name:'Back to Planner'}).click();
+  // Run 21: the darts source is incrementally earned, with an undoable farm history.
+  await page.evaluate(()=>{tab='list';filter='all';method='activities';checklistExpandedRegion='South';draw()});
+  const dartRow=page.locator('.checklist-row').filter({hasText:'Pirate Cove darts'});
+  assert.ok(await dartRow.locator('.counter').isVisible(),'Darts has an individual counter');
+  await dartRow.getByRole('button',{name:'Add one walnut to Pirate Cove darts'}).click();
+  assert.equal(await page.evaluate(()=>n(byId[65])),1,'Darts adds just one walnut');
+  await page.locator('nav.tabs [data-tab="plan"]').click();
+  await page.locator('.planner-collapse-toggle').filter({hasText:'Changes & Undo'}).click();
+  assert.ok(await page.getByText('Pirate Cove darts',{exact:true}).count()>0,'Change history names the source');
+  await page.getByRole('button',{name:'Undo last change'}).click();
+  assert.equal(await page.evaluate(()=>n(byId[65])),0,'Undo restores one-walnut change');
+  await page.evaluate(()=>{tab='list';method='all';filter='all';checklistExpandedRegion='East';draw()});
+  const bananaRow=page.locator('.checklist-row').filter({hasText:'Banana shrine'});
+  assert.equal(await bananaRow.locator('.counter').count(),0,'Atomic banana reward has no incremental counter');
+  await bananaRow.getByRole('button',{name:'Mark Banana shrine collected'}).click();
+  assert.equal(await page.evaluate(()=>n(byId[4])),3,'Banana shrine is awarded together');
+  await page.locator('nav.tabs [data-tab="plan"]').click();
+  await page.locator('.planner-collapse-toggle').filter({hasText:'Changes & Undo'}).click();
+  await page.getByRole('button',{name:'Undo last change'}).click();
+  assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores atomic puzzle to uncollected');
   await page.locator('nav.tabs [data-tab="map"]').click();
 
   assert.deepEqual(await page.locator('.overview-region-count').allTextContents(),['0 / 49','0 / 52','0 / 11','0 / 12','0 / 6']);
