@@ -835,13 +835,16 @@ function parrotHintView(){
  const item=PARROT_HINTS.find(h=>h[0]===parrotChoice);
  const sources=item?item[2].map(id=>byId[id]).filter(Boolean):[];
  const remain=sources.filter(d=>n(d)<d.count),unhinted=PARROT_UNHINTED.map(id=>byId[id]);
+ const classified=new Set(PARROT_HINTS.flatMap(h=>h[2]).concat(PARROT_UNHINTED));
+ const unclassified=SOURCES.filter(d=>!classified.has(d.id));
  const unresolved=PARROT_UNHINTED.reduce((v,id)=>v+(byId[id].count-n(byId[id])),0);
  return `<div class="hint-tool"><div class="planner-custom-heading"><h2>Parrot Hint Solver</h2><button class="btn sm" onclick="plannerCloseUtility()">Back to Planner</button></div>
  <p class="small muted">Choose the clue theme you heard in Leo's hut. These are candidate locations grouped from the Wiki, not guaranteed exact matches. Parrot hint quantities refer to missing walnuts in-game.</p>
  <label for="hintPick">Parrot clue</label><select id="hintPick" class="field" onchange="parrotSetHint(this.value)"><option value="">Select a clue theme</option>${PARROT_HINTS.map(h=>`<option value="${h[0]}" ${h[0]===parrotChoice?'selected':''}>${esc(h[1])}</option>`).join('')}</select>
  ${item?`<section class="hint-section"><h3>Potential matches · ${remain.length} sources</h3><p class="small muted">${sources.length-remain.length} candidate sources already fully recorded. Cross-check the source guide before collecting.</p>${remain.length?remain.map(parrotReviewRow).join(''):'<p class="small muted">No remaining recorded candidates for this clue. Check your farm progress or the game hint again.</p>'}</section>`:''}
  <section class="hint-section"><h3>Walnuts without parrot hints · ${unresolved} unrecorded</h3><p class="small muted">The Wiki excludes eight walnuts across these four sources. A silent parrot does not prove everything else has been found; it may stay silent until tomorrow after you finish a hinted group.</p>${unhinted.map(parrotReviewRow).join('')}</section>
- <p class="small muted">Some location categories overlap or lack a verified individual hint mapping. An unmatched clue is not evidence that a tracked walnut is absent. Source: <a target="_blank" rel="noopener" href="https://stardewvalleywiki.com/Golden_Walnut#Parrot_Hints">Stardew Valley Wiki — Parrot Hints</a>.</p></div>`;
+ <section class="hint-section"><h3>Not individually mapped to a clue · ${unclassified.length} sources</h3><p class="small muted">These are not in the Wiki's eight-walnut no-hint exception list. Their exact hint association has not been independently verified, so review them without treating them as unhinted.</p>${unclassified.filter(d=>n(d)<d.count).map(parrotReviewRow).join('')||'<p class="small muted">All these sources are recorded as complete.</p>'}</section>
+ <p class="small muted">Broad hint categories can overlap. A clue is not evidence that every candidate is truly missing. Source: <a target="_blank" rel="noopener" href="https://stardewvalleywiki.com/Golden_Walnut#Parrot_Hints">Stardew Valley Wiki — Parrot Hints</a>.</p></div>`;
 }
 function reconciliationCalculate(){
  const found=reconcileGameTotal===''?null:Number(reconcileGameTotal);
