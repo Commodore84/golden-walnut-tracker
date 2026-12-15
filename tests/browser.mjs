@@ -135,7 +135,7 @@ try {
   assert.deepEqual(await page.evaluate(()=>farm().customRoute),savedCustom,'Switching routes preserves custom order');
 
   assert.ok(await page.locator('.planner-recommend').count()<=3,'Planner initially shows top three');
-  assert.equal(await page.locator('.planner-collapse-toggle').count(),6,'Planner secondary sections include two new review tools');
+  assert.equal(await page.locator('.planner-collapse-toggle').count(),7,'Planner secondary sections include source tools and history');
   if(await page.locator('.planner-recommend').count()){
    await page.locator('.planner-recommend').first().click();
    assert.ok(await page.getByRole('button',{name:'Defer recommendation'}).isVisible(),'Defer moved into recommendation details');
