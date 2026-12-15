@@ -106,6 +106,11 @@ try {
   await page.getByRole('button',{name:'Skip for Now'}).click();
   assert.equal(await page.evaluate(()=>routeSession().currentId),4,'Skip advances without collecting');
   assert.equal(await page.evaluate(()=>n(byId[3])),0);
+  assert.ok(await page.getByRole('button',{name:'Collected',exact:true}).isDisabled(),'Banana shrine blocked without confirmed banana');
+  assert.ok(await page.getByText('Preparation needed — not yet ready').isVisible(),'Planner explains banana blocker');
+  await page.getByRole('combobox',{name:'banana preparation status'}).selectOption('ready');
+  assert.equal(await page.evaluate(()=>collected()),0,'Preparation never changes walnut total');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].prepMilestones.banana),'ready','Banana readiness saved');
   await page.getByRole('button',{name:'Collected',exact:true}).click();
   assert.equal(await page.evaluate(()=>n(byId[4])),3,'Fixed reward collected atomically');
   assert.equal(await page.evaluate(()=>routeSession().currentId),5,'Completion advances session');
