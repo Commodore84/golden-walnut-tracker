@@ -130,17 +130,12 @@
 .overview-tracker{margin-top:13px}
 .overview-tracker-heading{margin:0 0 8px}
 .overview-tracker-heading h2{font-size:16px;margin:0}
-.overview-region-section{border:1px solid #3c6654;border-radius:11px;margin:7px 0;background:#1d4235;overflow:hidden}
-.overview-region-row{display:flex;align-items:center;gap:9px;width:100%;min-height:43px;padding:10px 12px;background:transparent;color:#f1f5ea;border:0;text-align:left;font:inherit}
-.overview-region-name{flex:1;font-weight:700;font-size:14px}
-.overview-region-count{font-size:13px;color:#efd083;font-variant-numeric:tabular-nums}
-.overview-region-chevron{color:#b9cfc1;font-size:15px;min-width:14px;text-align:center}
-.overview-region-progress{height:3px;margin:0 12px 7px;background:#15382d;border-radius:5px;overflow:hidden}
-.overview-region-progress>span{display:block;background:#e9c576;height:100%}
-.overview-region-details{border-top:1px solid #3c6654;padding:9px 10px 12px}
-.overview-region-actions{display:flex;align-items:center;justify-content:flex-end;min-height:25px;margin-bottom:7px;color:#c5d8c9;font-size:12px}
-.overview-region-details .stack{gap:7px}
-.overview-region-details .item{margin:0}
+.overview-region-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.overview-region-tile{aspect-ratio:1;min-width:0;padding:10px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:#1d4235;border:1px solid #47745c;border-radius:12px}
+.overview-region-tile-name{font-size:13px;font-weight:750;line-height:1.15;color:#eef3e8}
+.overview-region-tile-count{font-size:18px;font-weight:750;color:#eac778;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.overview-region-tile-separator{font-size:13px;font-weight:500;color:#b7c9b9;padding:0 3px}
+@media(max-width:355px){.overview-region-grid{gap:6px}.overview-region-tile-name{font-size:12px}.overview-region-tile-count{font-size:16px}}
 
 /* Installed iOS 26/27 web apps: WebKit samples a full-width fixed, opaque
    element at the top for its status-bar color extension. Backgrounds and a
@@ -587,19 +582,19 @@ function svgIsland(){
  <svg class="actualmap-svg" viewBox="0 0 400 244" preserveAspectRatio="none" aria-label="Choose an island region">
  ${['North','West','East','South'].map(r=>{const [x,y]=anchors[r];return `<g class="actualmap-region" role="button" tabindex="0" aria-label="Open Island ${r}" onclick="changeRegion('${r}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();changeRegion('${r}')}" ><rect class="region-hit" x="${x-39}" y="${y-18}" width="78" height="37" rx="10"/><text class="region-name" x="${x}" y="${y+5}">${r}</text></g>`}).join('')}
  </svg></div></div>`}
-let overviewExpandedRegion=null;
-function toggleOverviewRegion(r){overviewExpandedRegion=overviewExpandedRegion===r?null:r;draw()}
 function overviewRegionTracker(){
  const groups=[['North','North'],['West','West'],['East','East'],['South','South'],['All','Island-wide']];
  return `<section class="overview-tracker" aria-label="Golden Walnut progress by region">
  <div class="row overview-tracker-heading"><h2>Walnuts by Region</h2><span class="small muted">${collected()} / 130</span></div>
+ <div class="overview-region-grid">
  ${groups.map(([key,label])=>{
-  const ds=SOURCES.filter(d=>d.region===key),done=ds.reduce((a,d)=>a+n(d),0),total=ds.reduce((a,d)=>a+d.count,0),expanded=overviewExpandedRegion===key;
-  return `<section class="overview-region-section">
-   <button class="overview-region-row" type="button" aria-expanded="${expanded}" aria-controls="overview-sources-${key}" onclick="toggleOverviewRegion('${key}')"><span class="overview-region-name">${label}</span><span class="overview-region-count">${done} / ${total}</span><span class="overview-region-chevron" aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>
-   <div class="overview-region-progress" aria-hidden="true"><span style="width:${total?done/total*100:0}%"></span></div>
-   ${expanded?`<div class="overview-region-details" id="overview-sources-${key}"><div class="overview-region-actions">${key==='All'?'Island-wide and general walnut sources':`<button class="btn sm" onclick="changeRegion('${key}')">Open ${label} map</button>`}</div><div class="stack">${ds.map(listItem).join('')}</div></div>`:''}
-  </section>`}).join('')}</section>`;
+  const ds=SOURCES.filter(d=>d.region===key),done=ds.reduce((a,d)=>a+n(d),0),total=ds.reduce((a,d)=>a+d.count,0);
+  return `<div class="overview-region-tile" aria-label="${label}: ${done} of ${total} walnuts collected">
+   <span class="overview-region-tile-name">${label}</span>
+   <span class="overview-region-tile-count">${done}<span class="overview-region-tile-separator">/</span>${total}</span>
+  </div>`;
+ }).join('')}
+ </div></section>`;
 }
 function mapView(){return region==='All'?`<div class="overview-map-heading"><h2>Ginger Island</h2></div>${svgIsland()}${overviewRegionTracker()}`:`${regionChoices()}${regionMapView()}`}
 function showTrackerAbout(){modal('<div class="overlay row"><h2>About & map sources</h2><button class="btn sm" onclick="closeModal()">Close</button></div><p>Unofficial Stardew Valley Golden Walnut companion. Progress is stored on this device. Export backups in Farm profiles before clearing website data or reinstalling.</p><p class="small muted">Game-map images are linked from the Stardew Valley Wiki; regional overview boundaries are approximate. Verified tile markers are used where supported, and locations without reliable coordinates are available through the checklist.</p><div class="links"><a target="_blank" rel="noopener" href="https://stardewvalleywiki.com/Golden_Walnut">Golden Walnut Wiki ↗</a><a target="_blank" rel="noopener" href="https://stardewvalleywiki.com/Category:Golden_Walnut_Location_images">Location screenshots ↗</a></div>')}

@@ -76,7 +76,20 @@ try {
   assert.equal(await page.locator('.map-overview-hint').count(),0,'Persistent instruction removed');
   assert.equal(await page.locator('.actualmap-region path').count(),0,'No dashed overlapping region outlines');
   assert.equal(await page.locator('.actualmap-region .region-name').count(),4,'Only four names are displayed on map');
-  assert.equal(await page.locator('.overview-region-row').count(),5,'All four regions and island-wide sources have trackers');
+  assert.equal(await page.locator('.overview-region-tile').count(),5,'All four regions and island-wide sources have compact summary tiles');
+  assert.equal(await page.locator('.overview-region-row,.overview-region-details').count(),0,'Map overview no longer repeats Checklist expanders');
+  const overviewGrid=await page.locator('.overview-region-grid').evaluate(el=>{
+    const tiles=[...el.querySelectorAll('.overview-region-tile')].map(t=>t.getBoundingClientRect());
+    const parent=el.getBoundingClientRect();
+    return {width:parent.width,height:parent.height,tileWidths:tiles.map(t=>t.width),
+      maxRight:Math.max(...tiles.map(t=>t.right)),parentRight:parent.right,
+      labels:[...el.querySelectorAll('.overview-region-tile-name')].map(t=>t.textContent),
+      totals:[...el.querySelectorAll('.overview-region-tile-count')].map(t=>t.textContent.replace(/\s/g,''))};
+  });
+  assert.deepEqual(overviewGrid.labels,['North','West','East','South','Island-wide']);
+  assert.deepEqual(overviewGrid.totals,['0/49','0/52','0/11','0/12','0/6'],'Region totals remain accurate');
+  assert.ok(overviewGrid.maxRight<=overviewGrid.parentRight+1,'All tiles fit without horizontal overflow');
+  assert.ok(overviewGrid.height<260,'Five tiles fit compactly into two rows at mobile width');
   // Checklist: one-tap fixed rewards, guide access, region groups, and activity counters.
   await page.locator('nav.tabs [data-tab="list"]').click();
   assert.equal(await page.locator('.checklist-region-toggle').count(),5,'Checklist retains five source groups');
