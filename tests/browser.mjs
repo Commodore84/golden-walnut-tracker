@@ -224,14 +224,17 @@ try {
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores atomic puzzle to uncollected');
   await page.locator('nav.tabs [data-tab="map"]').click();
 
-  assert.deepEqual(await page.locator('.overview-region-count').allTextContents(),['0 / 49','0 / 52','0 / 11','0 / 12','0 / 6']);
-  await page.getByRole('button',{name:/Island-wide 0 \/ 6/}).click();
-  assert.equal(await page.locator('#overview-sources-All .item').count(),2,'Island-wide totals include all six walnuts');
-  await page.getByRole('button',{name:/Island-wide 0 \/ 6/}).click();
-  await page.getByRole('button',{name:/East 0 \/ 11/}).click();
-  assert.equal(await page.locator('#overview-sources-East .item').count(),5,'Every East walnut source is accessible by expanding region tracker');
-  assert.ok(await page.getByRole('button',{name:'Open East map'}).isVisible(),'Region tracker links to detailed map');
-  await page.getByRole('button',{name:/East 0 \/ 11/}).click();
+  assert.deepEqual((await page.locator('.overview-region-tile-count').allTextContents()).map(v=>v.replace(/\s/g,'')),['0/49','0/52','0/11','0/12','0/6']);
+  assert.equal(await page.locator('.overview-region-row,#overview-sources-All,#overview-sources-East').count(),0,'Map summary has no duplicated expanders');
+  await page.locator('nav.tabs [data-tab="list"]').click();
+  assert.equal(await page.locator('.checklist-region-toggle').count(),5,'Checklist retains five expandable groups');
+  const islandToggle=page.locator('.checklist-region-toggle').filter({hasText:'Island-wide'});
+  if(await islandToggle.getAttribute('aria-expanded')!=='true')await islandToggle.click();
+  assert.equal(await page.locator('.checklist-region-content .checklist-row').count(),2,'Island-wide detail remains in Checklist');
+  const eastToggle=page.locator('.checklist-region-toggle').filter({hasText:'East'});
+  if(await eastToggle.getAttribute('aria-expanded')!=='true')await eastToggle.click();
+  assert.equal(await page.locator('.checklist-region-content .checklist-row').count(),5,'East detail remains in Checklist');
+  await page.locator('nav.tabs [data-tab="map"]').click();
 
   await page.getByRole('button',{name:'About and help'}).click();
   assert.ok(await page.getByRole('dialog').isVisible(),'Help remains reachable from header');
