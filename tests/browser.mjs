@@ -415,6 +415,37 @@ try {
    assert.ok(await page.getByText(/Offline preparation unavailable in this browser or local file preview/).isVisible(),'Unsupported local caching fails visibly');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeOfflineCheck,'Failed readiness preparation never changes farm data');
    await page.keyboard.press('Escape');
+   // Native file share uses the unchanged v2 format and cannot mutate progress.
+   const shareBefore=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+   const shared=await page.evaluate(async()=>{
+     const prevShare=Object.getOwnPropertyDescriptor(navigator,'share');
+     const prevCanShare=Object.getOwnPropertyDescriptor(navigator,'canShare');
+     let captured=null;
+     Object.defineProperty(navigator,'canShare',{configurable:true,value:({files})=>files?.length===1});
+     Object.defineProperty(navigator,'share',{configurable:true,value:async ({files})=>{
+       captured={name:files[0].name,type:files[0].type,text:await files[0].text()};
+     }});
+     try{await shareBackup();return captured}
+     finally{
+       if(prevShare)Object.defineProperty(navigator,'share',prevShare);else delete navigator.share;
+       if(prevCanShare)Object.defineProperty(navigator,'canShare',prevCanShare);else delete navigator.canShare;
+     }
+   });
+   assert.equal(shared.name,'ginger-island-walnut-backup.json');
+   assert.equal(shared.type,'application/json');
+   assert.equal(JSON.parse(shared.text).version,2);
+   assert.equal(JSON.parse(shared.text).farms.length,2);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),shareBefore,'Share does not modify farms');
+   const [shareFallback]=await Promise.all([
+     page.waitForEvent('download'),
+     page.evaluate(async()=>{
+       const prior=Object.getOwnPropertyDescriptor(navigator,'canShare');
+       Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false});
+       try{await shareBackup()}finally{if(prior)Object.defineProperty(navigator,'canShare',prior);else delete navigator.canShare}
+     })
+   ]);
+   assert.equal(shareFallback.suggestedFilename(),'ginger-island-walnut-backup.json');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),shareBefore,'Fallback does not modify farms');
    // Genuine browser download and file-input restore, not model-only simulated functions.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    const [download]=await Promise.all([

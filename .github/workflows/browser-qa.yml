@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/ios-share-backup]
     paths:
       - index.html
       - tests/browser.mjs
