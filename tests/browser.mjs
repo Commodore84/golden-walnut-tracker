@@ -94,6 +94,27 @@ try {
   await page.evaluate(()=>{for(const d of SOURCES.filter(d=>d.type==='activity'))farm().progress[d.id]=0;save()});
   await page.locator('nav.tabs [data-tab="plan"]').click();
   assert.ok(await page.getByRole('heading',{name:'Your Next Steps'}).isVisible());
+  assert.equal(await page.locator('#plannerRouteChoice').inputValue(),'salmence','Salmence is the default guided route');
+  assert.ok(await page.locator('.planner-chapter a').first().getAttribute('href').then(url=>url.includes('lSg8eBIfmuk')),'Salmence chapter link is anchored to published video');
+  await page.locator('#plannerRouteChoice').selectOption('wiki');
+  assert.equal(await page.evaluate(()=>farm().plannerRoute),'wiki','Wiki area route selectable');
+  await page.locator('#plannerRouteChoice').selectOption('progression');
+  assert.equal(await page.evaluate(()=>farm().plannerRoute),'progression','Unlock-first alternative selectable');
+  await page.locator('#plannerRouteChoice').selectOption('adaptive');
+  assert.equal(await page.evaluate(()=>farm().plannerRoute),'adaptive','Original adaptive route selectable');
+  await page.getByRole('button',{name:'Customize this route'}).click();
+  assert.equal(await page.locator('.planner-custom-row').count(),69,'Custom editor covers all source records');
+  const startOrder=await page.locator('.planner-custom-name b').first().textContent();
+  await page.locator('.planner-custom-row').first().locator('button').last().click();
+  assert.notEqual(await page.locator('.planner-custom-name b').first().textContent(),startOrder,'Up/down changes custom route');
+  await page.getByRole('button',{name:'Done'}).click();
+  assert.equal(await page.locator('#plannerRouteChoice').inputValue(),'custom','Custom route stays selected');
+  const savedCustom=await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].customRoute);
+  assert.equal(savedCustom.length,69,'Custom ordering persists to existing v2 storage');
+  await page.locator('#plannerRouteChoice').selectOption('salmence');
+  await page.locator('#plannerRouteChoice').selectOption('custom');
+  assert.deepEqual(await page.evaluate(()=>farm().customRoute),savedCustom,'Switching routes preserves custom order');
+
   assert.ok(await page.locator('.planner-recommend').count()<=3,'Planner initially shows top three');
   assert.equal(await page.locator('.planner-collapse-toggle').count(),4,'Planner secondary sections collapsed');
   if(await page.locator('.planner-recommend').count()){
