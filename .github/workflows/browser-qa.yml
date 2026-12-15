@@ -15,6 +15,7 @@ on:
       - scripts/build_icons.py
       - tests/pwa.mjs
       - tests/full-progression.mjs
+      - .github/workflows/model-audit.yml
       - .github/workflows/browser-qa.yml
 permissions:
   contents: read
