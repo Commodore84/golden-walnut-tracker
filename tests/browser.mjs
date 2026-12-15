@@ -528,11 +528,15 @@ try {
    ]);
    await restorePicker.setFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
    await page.waitForFunction(()=>collected()===1);
-   await page.waitForFunction(()=>document.querySelector('#backupinput')?.value==='');
+   assert.equal(await page.locator('#backupinput').count(),0,'Successful restore closes and removes the file picker');
    assert.ok(await page.getByRole('button',{name:'Switch or manage farm profile'}).isVisible(),'Restore closes dialog on success');
    assert.equal(await page.evaluate(()=>store.farms.length),2,'Import restores farm list');
    const snapshot=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
+   page.once('dialog',dialog=>dialog.dismiss());
+   await page.locator('#backupinput').setInputFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
+   await page.waitForFunction(()=>document.querySelector('#backupinput')?.value==='');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),snapshot,'Declined restore leaves farms intact');
    await page.locator('#backupinput').setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('{"app":"walnut-companion","version":3,"farms":[]}')});
    await page.waitForFunction(()=>document.querySelector('#backupinput')?.value==='');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),snapshot,'Invalid backup preserves progress');
