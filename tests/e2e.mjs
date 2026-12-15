@@ -179,7 +179,7 @@ run("plannerMoveCustom("+originalSecond+",-1)");
 assert.equal(run("farm().customRoute[0]"),originalSecond,'Custom move rearranges source');
 assert.equal(run("farm().customRoute[1]"),originalFirst);
 assert.equal(run("plannerFullSequence()[0].id"),originalSecond);
-run("updateCount("+originalSecond+",1)");
+run("updateCount("+originalSecond+",byId["+originalSecond+"].count)");
 assert.equal(run("plannerFullSequence().filter(d=>n(d)<d.count)[0].id"),originalFirst,'Finished sources excluded from next steps');
 const savedRoute=JSON.stringify(run("backupData()")),routeRecord=JSON.parse(savedRoute);
 assert.equal(routeRecord.version,2,'Original backup version remains');
