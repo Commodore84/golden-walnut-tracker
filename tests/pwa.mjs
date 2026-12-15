@@ -46,6 +46,13 @@ assert.match(html,/addEventListener\('online',check\)/);assert.match(html,/Updat
 assert.match(html,/change reverted/);assert.match(html,/Progress is not saving/);
 assert.match(html,/const STORAGE_KEY='walnut-companion-v2'/);
 assert.match(sw,/golden-walnut-shell-v21/);assert.match(sw,/SKIP_WAITING/);
+assert.match(html,/function offlinePrepare\(/,'Opt-in preparation has a dedicated operation');
+assert.match(html,/OFFLINE_SHELL_FILES=\[/,'Eligible first-party shell explicitly scoped');
+assert.match(html,/const OFFLINE_SHELL_CACHE='golden-walnut-shell-v21'/,'Preparation uses active service-worker cache');
+assert.match(html,/Cache Storage|CacheStorage|offlineAvailable/,'Storage readiness detection exists');
+assert.match(html,/Wiki game maps and/,'External game images explicitly excluded');
+assert.doesNotMatch(sw,/stardewvalleywiki\.com/,'Worker does not cache third-party game art');
+
 const scope='https://example.test/tracker/';
 const listeners={},removed=[],installed=[],cached=new Map();
 let skipCalls=0,claimCalls=0,networkOn=true;
