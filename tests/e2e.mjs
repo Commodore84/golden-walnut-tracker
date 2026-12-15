@@ -125,6 +125,29 @@ await context.importBackup({text:async()=>prior});
 assert.equal(storage.get('walnut-companion-v2'),snapshot);
 confirmation=true;
 
+// V4 Run 2: a dismissed native Files picker must not change any farm or selection.
+const cancelPickerSnapshot=storage.get('walnut-companion-v2');
+const cancelPickerStore=JSON.stringify(run('backupData()').farms);
+const canceledPicker={files:[],value:'previous-choice.json'};
+await context.restoreBackupFromPicker(canceledPicker);
+assert.equal(canceledPicker.value,'','Canceled picker clears the file input for a subsequent choice');
+assert.equal(storage.get('walnut-companion-v2'),cancelPickerSnapshot,'Canceled picker never writes saved farms');
+assert.equal(JSON.stringify(run('backupData()').farms),cancelPickerStore,'Canceled picker leaves farm state unchanged');
+
+// A full multi-farm recovery must preserve route cursors, pending work and bounded Undo.
+fresh();
+run("updateCount(3,1);farm().plannerRoute='custom';farm().customRoute=[3,4,65];farm().routeSessions.custom={currentId:4,active:true,skipped:[3]};farm().preps[4]=true;save()");
+run("store.farms.push(makeFarm('Second recovery farm'));store.current=1;updateCount(65,1);farm().plannerRoute='wiki';farm().routeSessions.wiki={currentId:65,active:false,skipped:[]};save()");
+const recoveryPayload=JSON.stringify(run('backupData()'));
+const recoveryBefore=clone(run('sanitizeStore(store)'));
+run("store={farms:[makeFarm('Disposable')],current:0};save()");
+await context.importBackup({text:async()=>recoveryPayload});
+assert.deepEqual(clone(run('sanitizeStore(store)')),recoveryBefore,'Restore preserves both farms, active selection, routes and history');
+assert.equal(run('store.current'),1,'Restored active farm selection survives');
+assert.equal(run('store.farms[0].routeSessions.custom.currentId'),4,'First farm guided cursor recovered');
+assert.equal(run('store.farms[1].history.length'),1,'Second farm Undo history recovered');
+assert.equal(run('backupData().version'),2,'Recovery does not change backup schema');
+
 // Every unpinned fixed-source record is classified by verified collection mechanism.
 const unmapped=sources.filter(d=>d.type==='location'&&!d.verifiedPin);
 assert.equal(unmapped.length,18);
