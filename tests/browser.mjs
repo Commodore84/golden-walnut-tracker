@@ -390,9 +390,11 @@ try {
    assert.ok(await page.getByText(/Farm data unchanged by checks/).isVisible(),'Read-only status displayed');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Diagnostics do not mutate storage');
    await page.locator('#diagnosticsFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('not json')});
+   await page.waitForFunction(()=>document.getElementById('diagnostics-file-result')?.textContent.includes('Backup not valid'));
    assert.ok(await page.getByText(/Backup not valid/).isVisible(),'Invalid backup rejected without import');
    const fileBackup=await page.evaluate(()=>JSON.stringify(backupData()));
    await page.locator('#diagnosticsFile').setInputFiles({name:'good.json',mimeType:'application/json',buffer:Buffer.from(fileBackup)});
+   await page.waitForFunction(()=>document.getElementById('diagnostics-file-result')?.textContent.includes('Valid backup v2'));
    assert.ok(await page.getByText(/Valid backup v2/).isVisible(),'Valid backup inspected without importing');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Backup validation leaves farms intact');
    await page.keyboard.press('Escape');
