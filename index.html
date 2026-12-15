@@ -722,9 +722,9 @@ function routeSessionCard(){
  }
  const req=missing(d),i=plannerFullSequence(key).findIndex(x=>x.id===d.id);
  return `<section class="guided-session">${summary}<h3>Step ${i+1} of ${SOURCES.length}: ${esc(d.title)}</h3><div class="small muted">${esc(d.region==='All'?'Island-wide':d.region)} · ${n(d)} / ${d.count} collected</div>
- ${req.length?`<div class="notebox guided-blocked"><b>Blocked — not accessible yet</b><p class="small">Requires: ${esc(req.map(pretty).join(', '))}</p><button class="btn sm" onclick="showPrerequisites()">Review prerequisites</button></div>`:`<div class="guided-ready">Accessible with recorded prerequisites</div>`}
+ ${req.length?`<div class="notebox guided-blocked"><b>Blocked — not accessible yet</b><p class="small">Requires: ${esc(req.map(pretty).join(', '))}</p><div class="guided-actions"><button class="btn sm" onclick="showPrerequisites()">Milestone flags</button><button class="btn sm" onclick="showUpgrades()">Island upgrades</button></div></div>`:`<div class="guided-ready">Accessible with recorded prerequisites</div>`}
  <p class="small">${esc(d.locationNote||d.detail)}</p><div class="guided-actions">
- <button class="btn sm" onclick="plannerStep(${d.id})">Guide</button><button class="btn sm" onclick="routeAdvance('next')">Next</button>
+ <button class="btn sm" onclick="plannerStep(${d.id})">Guide</button><button class="btn sm" onclick="routeResume()">Resume</button><button class="btn sm" onclick="routeAdvance('next')">Next</button>
  <button class="btn sm ghost" onclick="routeAdvance('skip')">Skip for Now</button>
  <button class="btn primary" ${req.length?'disabled':''} onclick="routeCollect()">Collected${d.type==='activity'?' +1':''}</button></div>
  <div class="guided-bottom"><button class="btn sm ghost" onclick="routeAdvance('accessible')">Find Next Accessible</button>${sess.skipped.length?`<button class="btn sm ghost" onclick="routeRevisit()">Revisit Skipped (${sess.skipped.length})</button>`:''}</div>
