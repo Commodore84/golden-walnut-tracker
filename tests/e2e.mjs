@@ -199,7 +199,7 @@ assert.equal(run("sanitizeFarm({name:'Legacy'}).routeSessions.salmence"),undefin
 fresh();
 run('plannerChooseRoute("wiki");routeStart()');
 run('routeAdvance("accessible")');
-assert.equal(run('routeSession().currentId'),3,'Only accessible East source remains first if no later access');
+assert.equal(run('routeSession().currentId'),4,'Accessible next follows regional guide order');
 run('updatePurchase("north",true)');
 run('routeAdvance("accessible")');
 assert.ok(run('available(byId[routeSession().currentId])'),'Find Next Accessible never selects blocked walnut');
