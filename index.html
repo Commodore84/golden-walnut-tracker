@@ -1107,10 +1107,13 @@ async function diagnosticsCheck(){
     const registration=await navigator.serviceWorker.getRegistration();
     const controlled=!!navigator.serviceWorker.controller;
     diagnosticsResult('worker',registration&&controlled?'ok':'warn',registration?(controlled?'Active worker controls this page.':'Worker registered; page not yet controlled.'):'No service-worker registration found.','If not controlled, reconnect, reload the app and check again. Do not erase site data.');
-    const cache=await caches.open(OFFLINE_SHELL_CACHE);
+    const existingCaches=await caches.keys();
+    const cacheExists=existingCaches.includes(OFFLINE_SHELL_CACHE);
+    // Opening a missing named cache would create it, violating read-only mode.
+    const cache=cacheExists?await caches.open(OFFLINE_SHELL_CACHE):null;
     const missing=[];let bytes=0;
     for(const item of OFFLINE_SHELL_FILES){
-     const response=await cache.match(new URL(item,location.href).href);
+     const response=cache?await cache.match(new URL(item,location.href).href):null;
      if(!response?.ok){missing.push(item);continue}
      try{bytes+=(await response.clone().blob()).size}catch{}
     }
@@ -1135,8 +1138,11 @@ async function diagnosticsCheck(){
     diagnosticsResult('storage',diagnosticsSameStore(parsed,store)?'ok':'warn',diagnosticsSameStore(parsed,store)?'Saved farm snapshot is readable and matches this session.':'Saved snapshot differs from in-memory farm records.','This is a read-only comparison. It cannot guarantee survival after iOS storage eviction; export backups regularly.');
    }
    const estimate=await navigator.storage?.estimate?.();
+   let persisted=null;try{persisted=await navigator.storage?.persisted?.()}catch{}
    const el=document.getElementById('diagnostics-capacity');
-   if(el)el.textContent=estimate?'Browser origin use: '+offlineFmt(estimate.usage)+' / estimated quota '+offlineFmt(estimate.quota)+'.':'Storage-quota estimate unavailable in this browser.';
+   if(el)el.textContent=(estimate?'Browser origin use: '+offlineFmt(estimate.usage)+' / estimated quota '+offlineFmt(estimate.quota)+'. ':'Storage-quota estimate unavailable. ')
+    +(persisted===true?'Browser reports persistent storage granted.':persisted===false?'Browser does not report persistent storage; eviction remains possible.':'Persistent-storage status unavailable.')
+    +' No read-only check can guarantee data survives device eviction or reinstall.';
   }catch(e){
    diagnosticsResult('storage','warn','Saved data cannot be read or validated.','Do not clear website data. Export your existing backup or use the recovery options. '+String(e?.name||''));
   }
