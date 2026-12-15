@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/backup-release-readiness]
+    branches: [main, feat/walnut-final-ledger-planner-audit]
     paths:
       - index.html
       - tests/browser.mjs
@@ -14,6 +14,7 @@ on:
       - walnut-tilted-180-v21.png
       - scripts/build_icons.py
       - tests/pwa.mjs
+      - tests/full-progression.mjs
       - .github/workflows/browser-qa.yml
 permissions:
   contents: read
@@ -34,8 +35,12 @@ jobs:
         run: |
           npm install --no-save playwright@1.58.2
           npx playwright install --with-deps ${{ matrix.engine }}
-      - name: Verify PWA contracts
-        run: node tests/pwa.mjs
+      - name: Verify core, full progression, and PWA contracts
+        run: |
+          node tests/smoke.mjs
+          node tests/e2e.mjs
+          node tests/full-progression.mjs
+          node tests/pwa.mjs
       - name: Test mobile browser
         env:
           QA_ENGINE: ${{ matrix.engine }}
