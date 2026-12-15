@@ -12,10 +12,12 @@ const allowed=new Map([
  ['/', ['index.html','text/html']],['/index.html',['index.html','text/html']],
  ['/sw.js',['sw.js','text/javascript']],['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']],['/walnut-tilted-180-v21.png',['walnut-tilted-180-v21.png','image/png']],['/walnut-tilted-192-v21.png',['walnut-tilted-192-v21.png','image/png']],['/walnut-tilted-512-v21.png',['walnut-tilted-512-v21.png','image/png']]
 ]);
+let failNavigation=false;
 const server=createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
  const file=allowed.get(pathname);
  if(!file){res.writeHead(404);res.end('Not found');return}
+ if(failNavigation&&(pathname==='/'||pathname==='/index.html')){res.writeHead(503);res.end('Temporary server outage');return}
  try{
   const bytes=await readFile(path.join(root,file[0]));
   res.writeHead(200,{'Content-Type':file[1]+'; charset=utf-8','Cache-Control':'no-cache'});
@@ -44,11 +46,30 @@ try{
  await page.evaluate(()=>{updateCount(3,1);updateCount(4,3)});
  assert.equal(await page.evaluate(()=>collected()),4);
  const shellCached=await page.evaluate(async()=>{
-  const cache=await caches.open('golden-walnut-shell-v21');
+  const cache=await caches.open('golden-walnut-shell-v23');
   const response=await cache.match(new URL('./index.html',location.href).href);
   return !!response&&response.ok;
  });
  assert.equal(shellCached,true,'Application shell is cached after worker installation');
+ // Real HTTP-origin readiness: can recheck the five first-party assets without
+ // requesting copyrighted third-party images.
+ await page.evaluate(()=>showOfflineReadiness());
+ await page.waitForFunction(()=>document.getElementById('offlineStatus')?.textContent.includes('shell ready for offline use'));
+ assert.equal(await page.evaluate(()=>offlineAudit().externals),61);
+ assert.equal(await page.locator('#offlineProgress').evaluate(el=>el.value),5);
+ const priorSave=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+ await page.getByRole('button',{name:'Prepare for Offline Play'}).click();
+ await page.waitForFunction(()=>document.getElementById('offlineStatus')?.textContent.includes('shell ready for offline use'));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),priorSave,'Preparation does not alter farm save');
+ await page.keyboard.press('Escape');
+
+ // Intermittent HTTP 503 must use the previously cached shell.
+ failNavigation=true;
+ await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.title(),'Golden Walnut Tracker','503 served cached app');
+ assert.equal(await page.evaluate(()=>collected()),4,'Network outage preserves progress');
+ failNavigation=false;
+
  await context.setOffline(true);
  if(engine==='webkit'){
   // Linux Playwright WebKit crashes internally on both offline reload() and
@@ -73,9 +94,17 @@ try{
   assert.ok(await fallback.getByRole('link').isVisible(),'Offline map retains Wiki source link');
   const geometry=await page.locator('.detail-image-shell').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
   assert.ok(geometry.w>0&&geometry.h>0,'Coordinate grid remains present offline');
+  // Evicted HTML shell: fail safely offline, then recover when back online.
+  await page.evaluate(async()=>{
+   const c=await caches.open('golden-walnut-shell-v23');
+   await c.delete(new URL('./index.html',location.href).href);
+  });
+  const emptyShell=await page.reload({waitUntil:'domcontentloaded'});
+  assert.equal(emptyShell.status(),503,'Evicted cache reports a recoverable offline error');
   await context.setOffline(false);
   await page.reload({waitUntil:'domcontentloaded'});
-  assert.equal(await page.evaluate(()=>collected()),4,'Progress survives reconnection');
+  assert.equal(await page.evaluate(()=>collected()),4,'Progress survives online recovery from evicted cache');
+  assert.equal(await page.evaluate(async()=>!!(await (await caches.open('golden-walnut-shell-v23')).match(new URL('./index.html',location.href).href))),true,'Online reload restores shell cache');
   console.log('PASS: Chromium offline launch, saved walnuts, Wiki fallback and reconnection');
  }
  assert.equal(errors.length,0,'No JavaScript errors: '+errors.join(';'));
