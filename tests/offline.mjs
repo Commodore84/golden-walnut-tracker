@@ -54,7 +54,15 @@ try{
  // Real HTTP-origin readiness: can recheck the five first-party assets without
  // requesting copyrighted third-party images.
  await page.evaluate(()=>showOfflineReadiness());
- await page.waitForFunction(()=>document.getElementById('offlineStatus')?.textContent.includes('shell ready for offline use'));
+ const initialCheck=await page.evaluate(async()=>{
+  await offlineStatus();
+  const cache=await caches.open('golden-walnut-shell-v23');
+  return {status:document.getElementById('offlineStatus')?.textContent,
+   urls:await Promise.all(OFFLINE_SHELL_FILES.map(async rel=>[rel,!!(await cache.match(new URL(rel,location.href).href))])),
+   origin:location.origin,available:offlineAvailable()};
+ });
+ console.log('OFFLINE_READINESS_DIAGNOSTIC',JSON.stringify(initialCheck));
+ assert.match(initialCheck.status||'',/shell ready for offline use/,'All first-party shell entries must be recognized as ready');
  assert.equal(await page.evaluate(()=>offlineAudit().externals),61);
  assert.equal(await page.locator('#offlineProgress').evaluate(el=>el.value),5);
  const priorSave=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
