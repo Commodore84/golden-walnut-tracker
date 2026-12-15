@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/planner-preparation-foundation]
+    branches: [main, feat/planner-contextual-reminders]
     paths:
       - index.html
       - tests/browser.mjs

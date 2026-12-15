@@ -69,6 +69,25 @@ const ctx=vm.createContext({
 });
 vm.runInContext(app,ctx,{filename:'tracker.js'});
 const run=t=>vm.runInContext(t,ctx);
+// Contextual rules rely on recorded unlocks; existing v2-preps remain separate.
+run("store={farms:[makeFarm('Context Farm')],current:0};save()");
+assert.deepEqual(Array.from(run("contextualReminderItems().map(x=>x.id)")),['fishing','gem-birds']);
+const contextInitial=JSON.stringify(run('plannerFullSequence().map(x=>x.id)'));
+run("farm().preps[2]=true;save()");
+assert.equal(run('collected()'),0);
+assert.equal(run('parseBackup(JSON.stringify(backupData())).farms[0].preps[2]'),true);
+run("farm().purchases.north=true;save()");
+assert.ok(run("contextualReminderItems().some(x=>x.id==='volcano')"));
+assert.ok(run("contextualReminderItems().some(x=>x.id==='fossils')"));
+run("farm().purchases.west=true;save()");
+for(const key of ['mussels','birdie','mermaid'])assert.ok(run("contextualReminderItems().some(x=>x.id==="+JSON.stringify(key)+")"));
+assert.equal(run("contextualReminderItems().some(x=>x.id==='pirates')"),false);
+run("farm().purchases.resort=true;save()");
+assert.ok(run("contextualReminderItems().some(x=>x.id==='pirates')"));
+run("farm().progress[21]=5;save()");
+assert.equal(run("contextualReminderItems().some(x=>x.id==='birdie')"),false);
+assert.equal(JSON.stringify(run('plannerFullSequence().map(x=>x.id)')),contextInitial);
+assert.equal(run('collected()'),5);
 const fullRouteNames=['salmence','wiki','progression','adaptive','custom'];
 const essential=['north','west','digsite','farmhouse','resort'];
 const optional=['trader','express','mailbox','obelisk','volcanobridge','volcanoexit'];

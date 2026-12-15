@@ -101,6 +101,20 @@ try {
   await page.locator('nav.tabs [data-tab="plan"]').click();
   assert.ok(await page.getByRole('heading',{name:'Your Next Steps'}).isVisible());
   assert.equal(await page.locator('#plannerRouteChoice').inputValue(),'salmence','Salmence is the default guided route');
+  const contextTips=page.locator('details.planner-contextual');
+  assert.ok(await contextTips.isVisible(),'While Youre Here reminders render on Planner');
+  assert.match(await contextTips.locator('summary').innerText(),/2 tips/,'Only early-region tips appear before unlocks');
+  await contextTips.locator('summary').click();
+  assert.equal(await contextTips.locator('.planner-contextual-item').count(),2);
+  const beforeReminder=await page.evaluate(()=>collected());
+  await contextTips.locator('input[type="checkbox"]').first().check();
+  assert.equal(await page.evaluate(()=>collected()),beforeReminder,'Reminder preparation does not collect a walnut');
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].preps[2]),true);
+  await page.evaluate(()=>{farm().purchases.north=true;farm().purchases.west=true;save();draw()});
+  await page.locator('.planner-contextual summary').click();
+  assert.ok(await page.getByText('Start Birdie’s quest early').isVisible(),'West reminder appears on unlock');
+  assert.ok(await page.getByText('Gather fossils as you explore').isVisible(),'North reminder appears on unlock');
+
   await page.getByRole('button',{name:'Start Route'}).click();
   assert.equal(await page.evaluate(()=>routeSession().currentId),3,'Guided route starts at first Salmence source');
   await page.getByRole('button',{name:'Skip for Now'}).click();
