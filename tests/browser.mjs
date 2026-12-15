@@ -135,7 +135,7 @@ try {
   assert.deepEqual(await page.evaluate(()=>farm().customRoute),savedCustom,'Switching routes preserves custom order');
 
   assert.ok(await page.locator('.planner-recommend').count()<=3,'Planner initially shows top three');
-  assert.equal(await page.locator('.planner-collapse-toggle').count(),4,'Planner secondary sections collapsed');
+  assert.equal(await page.locator('.planner-collapse-toggle').count(),6,'Planner secondary sections include two new review tools');
   if(await page.locator('.planner-recommend').count()){
    await page.locator('.planner-recommend').first().click();
    assert.ok(await page.getByRole('button',{name:'Defer recommendation'}).isVisible(),'Defer moved into recommendation details');
@@ -144,6 +144,24 @@ try {
    assert.ok(await page.getByRole('button',{name:'Restore'}).count()>0,'Deferred task remains recoverable');
    await page.getByRole('button',{name:'Restore'}).first().click();
   }
+  // Run 20: both reviews remain read-only even when game count differs.
+  const beforeHint=await page.evaluate(()=>JSON.stringify(farm().progress));
+  await page.locator('.planner-collapse-toggle').filter({hasText:'Parrot Hint Solver'}).click();
+  await page.getByRole('button',{name:'Open Hint Solver'}).click();
+  assert.equal(await page.locator('#hintPick option').count(),25,'Hint themes and placeholder available');
+  await page.locator('#hintPick').selectOption('mussels');
+  assert.ok(await page.getByText('Mussel nodes',{exact:true}).count()>0,'Mussel clue gives source-backed candidate');
+  assert.ok(await page.getByRole('heading',{name:/Walnuts without parrot hints/}).isVisible());
+  assert.equal(await page.evaluate(()=>PARROT_UNHINTED.reduce((n,id)=>n+byId[id].count,0)),8,'Eight walnut exceptions match Wiki');
+  await page.getByRole('button',{name:'Back to Planner'}).click();
+  await page.locator('.planner-collapse-toggle').filter({hasText:'Game Count Check'}).click();
+  await page.getByRole('button',{name:'Compare Counts'}).click();
+  await page.getByRole('spinbutton',{name:'Game total found'}).fill('9');
+  assert.ok(await page.getByText('Game has 9 more collected walnuts than the tracker.').isVisible());
+  await page.getByRole('spinbutton',{name:'Game unspent walnuts'}).fill('2');
+  assert.ok(await page.getByText(/Unspent-wallet difference/).isVisible());
+  assert.equal(await page.evaluate(()=>JSON.stringify(farm().progress)),beforeHint,'Tools must not alter recorded walnut progress');
+  await page.getByRole('button',{name:'Back to Planner'}).click();
   await page.locator('nav.tabs [data-tab="map"]').click();
 
   assert.deepEqual(await page.locator('.overview-region-count').allTextContents(),['0 / 49','0 / 52','0 / 11','0 / 12','0 / 6']);
