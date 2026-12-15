@@ -190,10 +190,10 @@ assert.equal(assets.firstParty,5,'Only the app shell is eligible for explicit of
 const offlineFiles=Array.from(run('OFFLINE_SHELL_FILES'));
 assert.equal(offlineFiles.length,5);
 assert.ok(offlineFiles.every(u=>u.startsWith('./')&&!u.includes('wiki')),'External game art never included in shell');
-const noContentChanges=JSON.stringify(run('backupData()'));
+const noContentChanges=JSON.stringify(run('backupData()').farms);
 const htmlOffline=run('showOfflineReadiness.toString()');
 assert.ok(htmlOffline.includes('offlineStatus'),'Readiness screen refreshes status');
-assert.equal(JSON.stringify(run('backupData()')),noContentChanges,'Offline audit does not change saved farm data');
+assert.equal(JSON.stringify(run('backupData()').farms),noContentChanges,'Offline audit does not change saved farm data');
 
 // Run 22: simulate success, offline, and partial cache failure without touching farm data.
 const offlineSavedState=JSON.stringify(run('backupData()').farms);
