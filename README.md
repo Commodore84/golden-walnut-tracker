@@ -46,3 +46,14 @@ Versioned shell caching now offers an explicit **Update app** control when an up
 ## Run 13 release acceptance
 
 The Run 12B exact SHA ff420e29697c46289305b91215647027d5a61d5a passed publishing, Chromium and WebKit mobile QA, including emulated offline use and browser persistence. The Linux WebKit offline cold-launch limitation remains; see [IPHONE_QA.md](./IPHONE_QA.md) for native acceptance steps. The PWA contract suite now verifies install assets, actual PNG dimensions, explicit worker activation, replacement of obsolete shell caches, network-first app upgrades and offline fallback without clearing local farm saves.
+
+
+## Run 21 — collection semantics and undo audit
+
+Audited all **17 multi-walnut source records** against the [Stardew Valley Wiki Golden Walnut guide](https://stardewvalleywiki.com/Golden_Walnut), its [Volcano Dungeon section](https://stardewvalleywiki.com/Volcano_Dungeon), and the [Darts game](https://stardewvalleywiki.com/Darts). The 69 source IDs, 130-walnut sum, original pins, and farm backup version `2` are unchanged.
+
+- **Separately earned (7 sources; one walnut per collection):** island fishing (2), island farm crop harvests (8), mussel nodes (13), Volcano Dungeon rocks (55), monsters (56), metal crates (57), Pirate Cove darts (65). Darts awards one walnut for each of the first three victories.
+- **Awarded together (10 sources; one completion action):** banana altar (4, three), Gem Birds puzzle (7, five), Gourmand Frog melon/wheat/garlic (9–11, five each), Pirate's Wife quest (21, five), crystal cave Simon Says (29, three), Field Office large animal and snake donations (42–43, six and three respectively), rainy-day mermaid (64, five). All remaining sources pay a single walnut.
+
+These modes affect the Checklist, details dialog, and guided-route **Collected** action. Existing partial counts in earlier saves remain valid rather than being silently normalized. The undoable, bounded (100-item) collection/purchase history lives independently in each farm profile; Undo reverses only the most recent history entry, including a cascading purchase reversal as a single event. Legacy farms load with an empty history rather than fabricated past events. Existing JSON backup format/version remains valid and preserves new history.
+
