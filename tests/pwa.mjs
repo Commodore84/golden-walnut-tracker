@@ -35,7 +35,9 @@ assert.match(html,/apple-mobile-web-app-capable/);
 assert.match(html, /<meta name="apple-mobile-web-app-status-bar-style" content="default">/,'Opaque iOS status bar');
 assert.match(html, /@media\s*\(display-mode:\s*standalone\)\s*and\s*\(max-width:\s*600px\)/,'Standalone-only iPhone safe-area adjustment');
 assert.match(html, /html, body \{ background:#15372d; \}/,'Solid green standalone background');
-assert.match(html, /padding-top:calc\(env\(safe-area-inset-top, 0px\) \+ 8px\)/,'Safe-area-based header offset');
+assert.match(html, /<div class="ios-status-surface" aria-hidden="true"><\/div>/,'Opaque status surface is present at first paint');
+assert.match(html, /\.ios-status-surface\{[\s\S]*?position:fixed;[\s\S]*?top:0;left:0;right:0;[\s\S]*?background-color:#15372d;/,'Full-width fixed opaque top color extension');
+assert.match(html, /padding-top:calc\(max\(44px, env\(safe-area-inset-top, 0px\)\) \+ 13px\)/,'Header below fixed status surface');
 assert.match(html, /padding-bottom:calc\(max\(34px, env\(safe-area-inset-bottom, 0px\)\) \+ 38px\)/,'Bottom home-indicator clearance');
 
 assert.match(html,/rel="apple-touch-icon" sizes="180x180" href="\.\/walnut-tilted-180-v21.png"/);
