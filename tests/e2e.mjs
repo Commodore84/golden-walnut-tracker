@@ -162,6 +162,24 @@ assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65])
 run("southSubmap='South'");
 assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
 
+// Run 24: backup roundtrip and read-only device diagnostics never write or replace farm records.
+fresh();
+run("updateCount(65,1)");
+run("farm().plannerRoute='custom';farm().customRoute=[3,4,65];farm().routeSessions.custom={currentId:4,active:true,skipped:[3]};save()");
+const diagBefore=JSON.stringify(run('backupData()').farms),diagStored=storage.get('walnut-companion-v2');
+assert.equal(run('diagnosticsSameStore(parseBackup(JSON.stringify(backupData())),store)'),true);
+assert.equal(run('diagnosticsSameStore({farms:[]},store)'),false);
+assert.equal(run('parseBackup(JSON.stringify(backupData())).farms[0].history.length'),1,'Diagnostic backup validation preserves undo history');
+assert.equal(run('parseBackup(JSON.stringify(backupData())).farms[0].routeSessions.custom.currentId'),4,'Diagnostic backup validation preserves route cursor');
+assert.throws(()=>run("parseBackup('{bad json')"),'Corrupt file does not import');
+assert.equal(JSON.stringify(run('backupData()').farms),diagBefore,'Diagnostic calculations preserve farm records');
+assert.equal(storage.get('walnut-companion-v2'),diagStored,'Diagnostic calculations do not write local storage');
+const offlineHelp=run('showDiagnostics.toString()');
+assert.ok(offlineHelp.includes('Run diagnostics')&&offlineHelp.includes('diagnosticsValidateFile'),'Device diagnostic UI provides no-import file validation');
+assert.ok(run('diagnosticsCheck.toString()').includes('getItem(STORAGE_KEY)'),'Storage health check performs only a read');
+assert.ok(run('diagnosticsCheck.toString()').includes('navigator.serviceWorker.getRegistration()'),'Worker inspection reads registration');
+assert.ok(!run('diagnosticsCheck.toString()').includes('localStorage.setItem'),'Device diagnostics never overwrite local saved farms');
+
 // Run 22: complete inventory, permission boundary, and local-only readiness.
 fresh();
 const assets=run('offlineAudit()');
