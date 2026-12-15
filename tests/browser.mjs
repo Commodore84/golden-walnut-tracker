@@ -71,6 +71,41 @@ try {
   assert.equal(await page.locator('.actualmap-region path').count(),0,'No dashed overlapping region outlines');
   assert.equal(await page.locator('.actualmap-region .region-name').count(),4,'Only four names are displayed on map');
   assert.equal(await page.locator('.overview-region-row').count(),5,'All four regions and island-wide sources have trackers');
+  // Checklist: one-tap fixed rewards, guide access, region groups, and activity counters.
+  await page.locator('nav.tabs [data-tab="list"]').click();
+  assert.equal(await page.locator('.checklist-region-toggle').count(),5,'Checklist retains five source groups');
+  assert.ok(await page.getByRole('button',{name:'Filter by walnut method'}).isVisible());
+  assert.equal(await page.locator('.checklist-methods').count(),0,'Advanced method filters hidden initially');
+  assert.ok(await page.locator('.checklist-region-content .checklist-row').count()>=4,'East sources open by default');
+  const countBefore=await page.evaluate(()=>collected());
+  await page.locator('.checklist-check').first().click();
+  assert.ok((await page.evaluate(()=>collected()))>countBefore,'Tap directly marks fixed source complete');
+  await page.locator('.checklist-filters button').filter({hasText:'Completed'}).click();
+  assert.equal(await page.locator('.checklist-check.checked').count(),1,'Completed filter shows marked source');
+  await page.locator('.checklist-check.checked').first().click();
+  assert.equal(await page.evaluate(()=>collected()),countBefore,'Tap again undoes completion');
+  await page.locator('.checklist-filters button').filter({hasText:'Remaining'}).click();
+  await page.getByRole('button',{name:'Filter by walnut method'}).click();
+  await page.getByRole('button',{name:'Activities',exact:true}).click();
+  await page.getByRole('button',{name:/Island-wide/}).last().click();
+  assert.ok(await page.locator('.checklist-region-content .counter').count()>0,'Activity sources expose one-tap counters in Checklist');
+  await page.locator('.checklist-region-content .counter button:not([disabled])').first().click();
+  assert.ok((await page.evaluate(()=>collected()))>countBefore,'Activity counter increments progress');
+  await page.evaluate(()=>{for(const d of SOURCES.filter(d=>d.type==='activity'))farm().progress[d.id]=0;save()});
+  await page.locator('nav.tabs [data-tab="plan"]').click();
+  assert.ok(await page.getByRole('heading',{name:'Your Next Steps'}).isVisible());
+  assert.ok(await page.locator('.planner-recommend').count()<=3,'Planner initially shows top three');
+  assert.equal(await page.locator('.planner-collapse-toggle').count(),4,'Planner secondary sections collapsed');
+  if(await page.locator('.planner-recommend').count()){
+   await page.locator('.planner-recommend').first().click();
+   assert.ok(await page.getByRole('button',{name:'Defer recommendation'}).isVisible(),'Defer moved into recommendation details');
+   await page.getByRole('button',{name:'Defer recommendation'}).click();
+   await page.locator('.planner-collapse-toggle').filter({hasText:'Deferred'}).click();
+   assert.ok(await page.getByRole('button',{name:'Restore'}).count()>0,'Deferred task remains recoverable');
+   await page.getByRole('button',{name:'Restore'}).first().click();
+  }
+  await page.locator('nav.tabs [data-tab="map"]').click();
+
   assert.deepEqual(await page.locator('.overview-region-count').allTextContents(),['0 / 49','0 / 52','0 / 11','0 / 12','0 / 6']);
   await page.getByRole('button',{name:/Island-wide 0 \/ 6/}).click();
   assert.equal(await page.locator('#overview-sources-All .item').count(),2,'Island-wide totals include all six walnuts');
