@@ -71,6 +71,19 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),priorSave,'Preparation does not alter farm save');
  await page.keyboard.press('Escape');
 
+ // Run 24: inspect a real service-worker-controlled HTTP origin, without writes.
+ const diagnosticsSnapshot=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+ await page.evaluate(()=>showDiagnostics());
+ await page.waitForFunction(()=>document.getElementById('diagnostics-integrity')?.textContent.startsWith('PASS:'));
+ const diag=await page.evaluate(()=>Object.fromEntries(['install','worker','cache','storage','update','backup','integrity'].map(k=>[k,document.getElementById('diagnostics-'+k)?.textContent])));
+ assert.match(diag.worker,/PASS: Active worker controls this page/);
+ assert.match(diag.cache,/PASS: 5 shell files cached/);
+ assert.match(diag.storage,/PASS: Saved farm snapshot is readable/);
+ assert.match(diag.backup,/PASS: 1 farm profile/);
+ assert.match(diag.integrity,/PASS: Farm data unchanged/);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),diagnosticsSnapshot,'HTTP-origin diagnostics never change saved farm');
+ await page.keyboard.press('Escape');
+
  // Intermittent HTTP 503 must use the previously cached shell.
  failNavigation=true;
  await page.reload({waitUntil:'domcontentloaded'});
