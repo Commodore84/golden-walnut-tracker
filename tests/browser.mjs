@@ -179,7 +179,8 @@ try {
   await bananaRow.getByRole('button',{name:'Mark Banana shrine collected'}).click();
   assert.equal(await page.evaluate(()=>n(byId[4])),3,'Banana shrine is awarded together');
   await page.locator('nav.tabs [data-tab="plan"]').click();
-  await page.locator('.planner-collapse-toggle').filter({hasText:'Changes & Undo'}).click();
+  const historyToggle=page.locator('.planner-collapse-toggle').filter({hasText:'Changes & Undo'});
+  if(await historyToggle.getAttribute('aria-expanded')==='false')await historyToggle.click();
   await page.getByRole('button',{name:'Undo last change'}).click();
   assert.equal(await page.evaluate(()=>n(byId[4])),0,'Undo restores atomic puzzle to uncollected');
   await page.locator('nav.tabs [data-tab="map"]').click();
