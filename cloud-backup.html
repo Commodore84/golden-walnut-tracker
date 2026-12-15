@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cloud Backup Setup — Golden Walnut Tracker</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#eaf2e2;background:#10291f}
+*{box-sizing:border-box}body{margin:0;padding:max(28px,env(safe-area-inset-top)) 16px max(30px,env(safe-area-inset-bottom))}
+main{max-width:460px;margin:auto}h1{font-size:23px}p{line-height:1.5;color:#c6d9cb}a{color:#f0d18a}
+section{background:#1e4034;border:1px solid #507461;padding:18px;border-radius:15px;margin:16px 0}
+label{display:block;font-size:14px;margin:12px 0 5px}input,button{font:inherit;border-radius:10px;padding:12px;width:100%;min-height:44px}
+input{color:#fff;background:#18352b;border:1px solid #849d89}
+button{background:#e9c576;color:#233825;border:0;font-weight:700;margin:12px 0 0}
+button:disabled{opacity:.5}button.secondary{background:#2a5544;color:#fff}
+[hidden]{display:none!important}#message{font-size:13px;white-space:pre-wrap}
+</style></head>
+<body><main><a href="./index.html">← Back to tracker</a><h1>Cloud backup setup</h1>
+<p>Sign in with an email verification code. This foundation does <strong>not</strong> upload, download, or change any farm or planner data. Local saving remains unchanged.</p>
+<section id="unconfigured" hidden><strong>Cloud backup not configured</strong><p>The project owner must configure the public Supabase URL and publishable key and apply the verified database security schema. Your existing local saves are safe.</p></section>
+<section id="signin" hidden><form id="email-form"><label for="email">Email</label><input required id="email" type="email" autocomplete="email" placeholder="you@example.com"><button id="send" type="submit">Email me a sign-in code</button></form>
+<form id="otp-form" hidden><label for="token">Verification code</label><input id="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" required><button id="verify" type="submit">Verify code</button></form></section>
+<section id="connected" hidden><strong>Signed in</strong><p id="account"></p><p>Cloud upload is not yet enabled. A verified session alone does not back up data.</p><button class="secondary" id="signout">Sign out</button></section>
+<p id="message" role="status" aria-live="polite"></p>
+</main><script type="module">
+import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './cloud-config.js';
+const el=id=>document.getElementById(id);
+const show=(id,yes)=>el(id).hidden=!yes;
+const status=message=>{el('message').textContent=message};
+if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(SUPABASE_URL) || !SUPABASE_PUBLISHABLE_KEY){
+ show('unconfigured',true);
+}else{
+ try{
+  // Fixed SDK version; never bundle credentials or Supabase admin capabilities.
+  const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm');
+  const client=createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  const refresh=async()=>{
+   const {data,error}=await client.auth.getUser();
+   if(error && error.name!=='AuthSessionMissingError')status('Unable to verify session: '+error.message);
+   const user=data?.user;
+   show('connected',!!user);show('signin',!user);
+   if(user)el('account').textContent=user.email || 'Verified account';
+  };
+  el('email-form').addEventListener('submit',async event=>{
+   event.preventDefault();el('send').disabled=true;status('Sending code…');
+   try{
+    const email=el('email').value.trim();
+    const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+    if(error)throw error;
+    show('otp-form',true);status('Check your email for a verification code. Do not share the code.');
+   }catch(e){status('Could not send code: '+e.message)}
+   finally{el('send').disabled=false}
+  });
+  el('otp-form').addEventListener('submit',async event=>{
+   event.preventDefault();el('verify').disabled=true;status('Verifying…');
+   try{
+    const {error}=await client.auth.verifyOtp({email:el('email').value.trim(),token:el('token').value.trim(),type:'email'});
+    if(error)throw error;el('token').value='';status('Signed in. Automatic cloud backup is not yet enabled.');await refresh();
+   }catch(e){status('Verification failed: '+e.message)}
+   finally{el('verify').disabled=false}
+  });
+  el('signout').addEventListener('click',async()=>{
+    const {error}=await client.auth.signOut();if(error)status('Sign-out failed: '+error.message);
+    else{status('Signed out. Local farm data was not changed.');await refresh()}
+  });
+  await refresh();
+ }catch(e){status('Cloud sign-in unavailable. Your local saves are unaffected. '+e.message)}
+}
+</script></body></html>
