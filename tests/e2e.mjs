@@ -162,6 +162,41 @@ assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65])
 run("southSubmap='South'");
 assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
 
+// Planner route sources, farm isolation, backup compatibility and custom ordering.
+fresh();
+assert.equal(run("farm().plannerRoute"),'salmence','Salmence default for a new farm');
+assert.equal(run("plannerFullSequence().length"),69,'Salmence chapter route covers all 69 walnut sources');
+assert.equal(run("plannerFullSequence()[0].region"),'East','Video begins in forest');
+assert.equal(run("plannerFullSequence().filter(d=>salmenceSection(d)==='office').length"),6,'Field Office chapter is separate');
+for(const preset of ['wiki','progression','adaptive'])assert.equal(run("plannerFullSequence('"+preset+"').length"),69,'Preset covers each source: '+preset);
+run("plannerChooseRoute('wiki')");
+assert.equal(run("farm().plannerRoute"),'wiki');
+run("plannerCopyCustom()");
+assert.equal(run("farm().plannerRoute"),'custom');
+assert.equal(run("farm().customRoute.length"),69);
+const originalFirst=run("farm().customRoute[0]"),originalSecond=run("farm().customRoute[1]");
+run("plannerMoveCustom("+originalSecond+",-1)");
+assert.equal(run("farm().customRoute[0]"),originalSecond,'Custom move rearranges source');
+assert.equal(run("farm().customRoute[1]"),originalFirst);
+assert.equal(run("plannerFullSequence()[0].id"),originalSecond);
+run("updateCount("+originalSecond+",1)");
+assert.equal(run("plannerFullSequence().filter(d=>n(d)<d.count)[0].id"),originalFirst,'Finished sources excluded from next steps');
+const savedRoute=JSON.stringify(run("backupData()")),routeRecord=JSON.parse(savedRoute);
+assert.equal(routeRecord.version,2,'Original backup version remains');
+assert.equal(routeRecord.farms[0].plannerRoute,'custom');
+assert.equal(routeRecord.farms[0].customRoute[0],originalSecond);
+run("store.farms.push(makeFarm('Other Route'));store.current=1;plannerChooseRoute('adaptive')");
+assert.equal(run("farm().plannerRoute"),'adaptive');
+run("store.current=0");
+assert.equal(run("farm().plannerRoute"),'custom','Choice belongs to its farm');
+assert.equal(run("farm().customRoute[0]"),originalSecond);
+const cleaned=run("sanitizeFarm({name:'Test',plannerRoute:'custom',customRoute:[3,3,999,-5,4,1.5]})");
+assert.equal(cleaned.customRoute.join(','),'3,4','Reject duplicate and invalid custom IDs');
+assert.equal(run("sanitizeFarm({name:'Old Save'}).plannerRoute"),'salmence','Legacy saved farm defaults safely');
+assert.equal(run("sanitizeFarm({name:'Bad Route',plannerRoute:'bad'}).plannerRoute"),'salmence');
+const importedRoute=run("parseBackup("+JSON.stringify(savedRoute)+")");
+assert.equal(importedRoute.farms[0].customRoute[0],originalSecond,'Route restored from JSON backup');
+
 // Planner, prerequisite filtering, deferred sources and map navigation.
 fresh();
 assert.equal(run('route().length'),69);
