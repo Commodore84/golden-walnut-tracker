@@ -178,7 +178,7 @@ assert.equal(run('routeSession().currentId'),5);
 run('routeAdvance("next")');
 assert.equal(run('routeSession().currentId'),6,'Next follows the documented route order');
 assert.equal(run('n(byId[5])'),0,'Next does not award a walnut');
-run("farm().routeSessions.salmence.currentId=34;save()");
+run("farm().purchases.north=true;farm().routeSessions.salmence.currentId=34;save()");
 run('routeCollect()');
 assert.equal(run('routeSession().currentId'),35,'Completing a mid-route walnut advances forward, not back to East');
 
