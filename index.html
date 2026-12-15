@@ -1167,7 +1167,8 @@ async function diagnosticsValidateFile(input){
  const file=input?.files?.[0];if(!file){status.textContent='No backup selected.';return}
  if(file.size>5*1024*1024){status.textContent='File is over 5 MB; validation refused. Nothing was imported.';return}
  try{
-  const raw=await file.text(),restored=parseBackup(raw);
+  const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(reader.error||Error('File read failed'));reader.readAsText(file)});
+  const restored=parseBackup(raw);
   status.textContent='Valid backup v2: '+restored.farms.length+' farm profile(s). Not imported; existing data unchanged.';
  }catch(e){status.textContent='Backup not valid: '+String(e?.message||'Unrecognized format')+'. Nothing was imported.'}
  finally{input.value=''}
