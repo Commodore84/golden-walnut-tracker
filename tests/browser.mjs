@@ -378,6 +378,24 @@ try {
    assert.equal(await page.evaluate(()=>farm().name),'QA Test Farm');
    assert.equal(await page.evaluate(()=>collected()),1);
 
+   // Run 24: diagnostics are read-only in both mobile browser engines.
+   await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
+   const beforeDiagnosis=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
+   await page.getByRole('button',{name:'On-Device Diagnostics'}).click();
+   assert.ok(await page.getByRole('heading',{name:'On-Device Diagnostics'}).isVisible());
+   await page.waitForFunction(()=>document.getElementById('diagnostics-integrity')?.textContent.includes('PASS:'));
+   assert.ok(await page.getByText(/Not running in detected standalone mode/).isVisible(),'Browser tab is not misidentified as installed iPhone app');
+   assert.ok(await page.getByText(/Service Worker or secure origin unavailable/).isVisible(),'Local file preview diagnostics show worker limitations');
+   assert.ok(await page.getByText(/JSON backup v2/).isVisible(),'Current backup compatibility checked');
+   assert.ok(await page.getByText(/Farm data unchanged by checks/).isVisible(),'Read-only status displayed');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Diagnostics do not mutate storage');
+   await page.locator('#diagnosticsFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('not json')});
+   assert.ok(await page.getByText(/Backup not valid/).isVisible(),'Invalid backup rejected without import');
+   const fileBackup=await page.evaluate(()=>JSON.stringify(backupData()));
+   await page.locator('#diagnosticsFile').setInputFiles({name:'good.json',mimeType:'application/json',buffer:Buffer.from(fileBackup)});
+   assert.ok(await page.getByText(/Valid backup v2/).isVisible(),'Valid backup inspected without importing');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Backup validation leaves farms intact');
+   await page.keyboard.press('Escape');
    // Run 22: offline setup is honest on local previews and does not touch farms.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    await page.getByRole('button',{name:'Offline readiness'}).click();
