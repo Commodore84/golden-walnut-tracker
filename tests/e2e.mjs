@@ -162,6 +162,80 @@ assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65])
 run("southSubmap='South'");
 assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
 
+// Run 21: each multi-source award is either atomic or earned one-by-one.
+fresh();
+const partialIDs=[2,8,13,55,56,57,65];
+const multiIDs=sources.filter(d=>d.count>1).map(d=>d.id);
+assert.equal(multiIDs.length,17,'All 17 multi-walnut sources audited');
+assert.equal(multiIDs.filter(id=>run('partialReward(byId['+id+'])')).join(','),partialIDs.join(','),'Only independently earned sources have counters');
+for(const id of multiIDs){
+ const d=sources.find(x=>x.id===id);
+ assert.equal(run('partialReward(byId['+id+'])'),partialIDs.includes(id),'Classification for '+d.title);
+ assert.ok(run('rewardDescription(byId['+id+'])').includes(partialIDs.includes(id)?'Earned separately':'Awarded together'));
+}
+for(const id of [4,7,9,10,11,21,29,42,43,64])assert.equal(run('partialReward(byId['+id+'])'),false,'Atomic puzzle / quest reward '+id);
+assert.equal(run('partialReward(byId[65])'),true,'Darts pays one walnut per victory');
+assert.ok(run('checklistRow(byId[65])').includes('counter'),'Darts has counter in Checklist');
+assert.ok(run('checklistRow(byId[4])').includes('checklist-check'),'Banana altar stays an atomic checkbox');
+
+// Per-farm bounded history, undo, legacy import and multi-action purchase cascade.
+fresh();
+run('updateCount(65,1)');
+assert.equal(run('farm().history.length'),1);
+assert.equal(run('farm().history[0].kind'),'collection');
+assert.equal(run('farm().history[0].before'),0);
+assert.equal(run('farm().history[0].after'),1);
+run('updateCount(65,2)');
+assert.equal(run('farm().history.length'),2);
+run('undoLastHistory()');
+assert.equal(run('n(byId[65])'),1,'Undo restores preceding partial count');
+assert.equal(run('farm().history.length'),1);
+run('undoLastHistory()');
+assert.equal(run('n(byId[65])'),0);
+assert.equal(run('farm().history.length'),0);
+for(let i=0;i<110;i++)run('updateCount(3,'+(i%2)+')');
+assert.equal(run('farm().history.length'),100,'History bounded to last 100 changes');
+const historyBackup=JSON.stringify(run('backupData()'));
+const recovered=run('parseBackup('+JSON.stringify(historyBackup)+')');
+assert.equal(recovered.farms[0].history.length,100,'History survives v2 backup roundtrip');
+assert.equal(run("sanitizeFarm({name:'Prior farm',progress:{3:1}}).history.length"),0,'Old saved farms load without fabricated events');
+
+// Purchase Undo restores the entire dependent purchase snapshot.
+fresh();
+run('updateCount(4,3)');
+run("updatePurchase('north',true)");
+assert.equal(run("has('north')"),true);
+assert.equal(run('farm().history.at(-1).kind'),'purchase');
+run('undoLastHistory()');
+assert.equal(run("has('north')"),false,'Undo purchase restores previous ledger');
+assert.equal(run('n(byId[4])'),3,'Purchase Undo does not remove collection progress');
+run("updatePurchase('north',true)");
+run("updateCount(7,5)");
+run("updateCount(29,3)");
+run("updatePurchase('west',true)");
+assert.equal(run("has('west')"),true);
+run("updatePurchase('north',false)");
+assert.equal(run("has('west')"),false,'Removing prerequisite cascades');
+run('undoLastHistory()');
+assert.equal(run("has('west')"),true,'Undo of cascade restores dependent purchases');
+assert.equal(run("has('north')"),true);
+
+// Session completion creates history and Undo restores the current guided source.
+fresh();
+run("farm().purchases.north=true;plannerChooseRoute('salmence');routeStart()");
+run('farm().routeSessions.salmence.currentId=34;save()');
+run('routeCollect()');
+assert.equal(run('routeSession().currentId'),35);
+assert.equal(run('n(byId[34])'),1);
+run('undoLastHistory()');
+assert.equal(run('routeSession().currentId'),34,'Undo restores last guided position');
+assert.equal(run('n(byId[34])'),0,'Undo restores guided collection count');
+run("store.farms.push(makeFarm('Independent'));store.current=1;updateCount(3,1)");
+assert.equal(run('farm().history.length'),1,'Second farm has its own events');
+run('store.current=0');
+assert.equal(run('farm().history.length'),0,'First farm history remains independent');
+assert.equal(run('backupData().version'),2,'Run 21 does not change backup schema version');
+
 // Run 20: Wiki-grounded hint buckets, unhinted exceptions, and read-only discrepancy logic.
 fresh();
 assert.equal(run("PARROT_HINTS.length"),24,'Wiki hint categories represented');
