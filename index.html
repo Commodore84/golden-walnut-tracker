@@ -1088,7 +1088,8 @@ function diagnosticsResult(id,status,message,help=''){
  if(guidance)guidance.textContent=help;
 }
 function diagnosticsSameStore(a,b){
- return JSON.stringify(a)===JSON.stringify(b);
+ try{return JSON.stringify(sanitizeStore(a))===JSON.stringify(sanitizeStore(b))}
+ catch{return false}
 }
 async function diagnosticsCheck(){
  if(diagnosticsBusy)return;
