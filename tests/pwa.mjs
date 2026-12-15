@@ -45,28 +45,28 @@ assert.match(html,/updateViaCache:'none'/);assert.match(html,/visibilitychange/)
 assert.match(html,/addEventListener\('online',check\)/);assert.match(html,/Update app/);
 assert.match(html,/change reverted/);assert.match(html,/Progress is not saving/);
 assert.match(html,/const STORAGE_KEY='walnut-companion-v2'/);
-assert.match(sw,/golden-walnut-shell-v21/);assert.match(sw,/SKIP_WAITING/);
+assert.match(sw,/golden-walnut-shell-v23/);assert.match(sw,/SKIP_WAITING/);
 assert.match(html,/function offlinePrepare\(/,'Opt-in preparation has a dedicated operation');
 assert.match(html,/OFFLINE_SHELL_FILES=\[/,'Eligible first-party shell explicitly scoped');
-assert.match(html,/const OFFLINE_SHELL_CACHE='golden-walnut-shell-v21'/,'Preparation uses active service-worker cache');
+assert.match(html,/const OFFLINE_SHELL_CACHE='golden-walnut-shell-v23'/,'Preparation uses active service-worker cache');
 assert.match(html,/Cache Storage|CacheStorage|offlineAvailable/,'Storage readiness detection exists');
 assert.match(html,/Wiki game maps and/,'External game images explicitly excluded');
 assert.doesNotMatch(sw,/stardewvalleywiki\.com/,'Worker does not cache third-party game art');
 
 const scope='https://example.test/tracker/';
 const listeners={},removed=[],installed=[],cached=new Map();
-let skipCalls=0,claimCalls=0,networkOn=true;
-const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','golden-walnut-shell-v21','unrelated-cache'];
+let skipCalls=0,claimCalls=0,networkOn=true,networkFailureMode='offline',cacheWriteFails=false;
+const activeKeys=['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','golden-walnut-shell-v21','golden-walnut-shell-v23','unrelated-cache'];
 const expectedShell=['index.html','manifest.webmanifest','walnut-tilted-180-v21.png','walnut-tilted-192-v21.png','walnut-tilted-512-v21.png'].map(p=>scope+p);
 const cache={
  addAll:async urls=>{installed.push(...urls);for(const url of urls)cached.set(url,new Response('installed'))},
  match:async url=>cached.get(url)?.clone()||null,
- put:async(url,response)=>{cached.set(url,response.clone())}
+ put:async(url,response)=>{if(cacheWriteFails)throw Error('QuotaExceededError');cached.set(url,response.clone())}
 };
-const sandbox={URL,Response,Promise,console,
+const sandbox={URL,Response,Promise,console,setTimeout,clearTimeout,AbortController,
  self:{registration:{scope},location:{origin:'https://example.test'},clients:{claim:async()=>{claimCalls++}},skipWaiting:()=>{skipCalls++},addEventListener:(name,fn)=>listeners[name]=fn},
  caches:{keys:async()=>activeKeys,delete:async key=>{removed.push(key);return true},open:async()=>cache},
- fetch:async()=>{if(!networkOn)throw Error('offline');return new Response('<!doctype html><title>New version</title>',{status:200,headers:{'Content-Type':'text/html'}})}
+ fetch:async()=>{if(!networkOn){if(networkFailureMode==='server')return new Response('Unavailable',{status:503});throw Error('offline')}return new Response('<!doctype html><title>New version</title>',{status:200,headers:{'Content-Type':'text/html'}})}
 };
 vm.runInNewContext(sw,sandbox);
 const wait=async(type,arg={})=>{let pending;listeners[type]({...arg,waitUntil:p=>{pending=p}});await pending};
@@ -74,7 +74,7 @@ await wait('install');
 assert.deepEqual(installed,expectedShell,'All shell assets pre-cached at installation');
 assert.equal(skipCalls,0,'Update does not automatically replace the controlling service worker');
 await wait('activate');
-assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20'],'Only obsolete tracker cache removed');
+assert.deepEqual(removed,['golden-walnut-shell-v1','golden-walnut-shell-v12b','golden-walnut-shell-v19','golden-walnut-shell-v20','golden-walnut-shell-v21'],'Only obsolete tracker cache removed');
 assert.equal(claimCalls,1);
 listeners.message({data:{type:'UNRELATED'}});
 assert.equal(skipCalls,0);
@@ -92,6 +92,19 @@ networkOn=false;
 const offline=await navigate(scope+'index.html');
 assert.equal(offline.status,200);
 assert.match(await offline.text(),/New version/,'Offline navigation serves updated shell');
+networkFailureMode='server';
+const degraded=await navigate(scope+'index.html');
+assert.equal(degraded.status,200,'HTTP 503 does not displace existing cached app');
+networkFailureMode='offline';
+networkOn=true;cacheWriteFails=true;
+const quotaFallback=await navigate(scope+'index.html');
+assert.equal(quotaFallback.status,200,'Cache quota failure does not block online app');
+cacheWriteFails=false;networkOn=false;
+const cachedIndex=cached.get(scope+'index.html');cached.delete(scope+'index.html');
+const coldWithoutCache=await navigate(scope+'index.html');
+assert.equal(coldWithoutCache.status,503,'Evicted shell returns actionable 503 instead of crashing');
+assert.match(await coldWithoutCache.text(),/Reconnect and open Golden Walnut Tracker/);
+cached.set(scope+'index.html',cachedIndex);
 assert.equal(await navigate('https://another.test/index.html'),null,'Other origins are not intercepted');
 for(const name of ['walnut-tilted-180-v21.png','walnut-tilted-192-v21.png','walnut-tilted-512-v21.png'])assert.equal(cached.has(scope+name),true,name+' cached offline');
 console.log('PASS: PWA installation assets, PNG signature/dimensions, explicit worker activation, version cache replacement, online/offline navigation and isolated farm storage');
