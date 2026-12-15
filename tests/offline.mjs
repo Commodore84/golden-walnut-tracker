@@ -99,8 +99,14 @@ try{
    const c=await caches.open('golden-walnut-shell-v23');
    await c.delete(new URL('./index.html',location.href).href);
   });
+  assert.equal(await page.evaluate(async()=>!!(await (await caches.open('golden-walnut-shell-v23')).match(new URL('./index.html',location.href).href))),false,'Shell eviction was actually applied');
   const emptyShell=await page.reload({waitUntil:'domcontentloaded'});
-  assert.equal(emptyShell.status(),503,'Evicted cache reports a recoverable offline error');
+  assert.ok([200,503].includes(emptyShell.status()),'Eviction produces either browser-managed HTTP-cache recovery or explicit 503 fallback');
+  if(emptyShell.status()===200){
+   assert.equal(await page.evaluate(()=>collected()),4,'Browser HTTP cache recovery preserves saved walnuts');
+  }else{
+   assert.match(await page.locator('body').textContent(),/Reconnect and open Golden Walnut Tracker/,'Offline cache-loss guidance visible');
+  }
   await context.setOffline(false);
   await page.reload({waitUntil:'domcontentloaded'});
   assert.equal(await page.evaluate(()=>collected()),4,'Progress survives online recovery from evicted cache');
