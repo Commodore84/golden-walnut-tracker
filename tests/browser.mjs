@@ -58,6 +58,12 @@ try {
 
   const extent=await page.evaluate(()=>({documentWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
   assert.ok(extent.documentWidth<=extent.viewport+2,'Horizontal overflow on '+width+': '+JSON.stringify(extent));
+  const shellSpacing=await page.locator('.app').evaluate(el=>{
+    const css=getComputedStyle(el);
+    return {top:parseFloat(css.paddingTop),bottom:parseFloat(css.paddingBottom)};
+  });
+  assert.ok(shellSpacing.top>=10,'Mobile shell has additional top clearance at '+width);
+  assert.ok(shellSpacing.bottom>=50,'Mobile shell preserves Home-indicator scroll clearance at '+width);
   assert.equal(await page.locator('#stats').isVisible(),true);
   const header=await page.locator('header').textContent();
   assert.ok(header.includes('Golden Walnuts'));
@@ -215,11 +221,21 @@ try {
   assert.ok(await page.locator('.detail-map-pin').count()>=5,'Clickable North markers/clusters rendered');
   const walnutMarker=await page.locator('.detail-map-pin:not(.cluster)').first().evaluate(el=>{
     const symbol=getComputedStyle(el,'::before');
-    const tileWidth=document.getElementById('regionalMapViewport').clientWidth/MAP_TILE_SIZE.North[0];
-    return {visibleSize:parseFloat(symbol.width),tileWidth,hitSize:el.getBoundingClientRect().width};
+    return {
+      visibleSize:parseFloat(symbol.width),
+      hitSize:el.getBoundingClientRect().width,
+      background:symbol.backgroundColor,
+      halo:symbol.boxShadow,
+      border:symbol.borderColor
+    };
   });
-  assert.ok(walnutMarker.visibleSize<=walnutMarker.tileWidth,'Visible walnut fits inside one map tile');
-  assert.ok(walnutMarker.hitSize>=25,'Small visible markers retain a usable tap target');
+  assert.ok(walnutMarker.visibleSize>=10&&walnutMarker.visibleSize<=15,'Walnut markers have readable mobile size');
+  assert.ok(walnutMarker.hitSize>=30,'Larger visible markers preserve generous tap targets');
+  assert.ok(walnutMarker.halo.includes('rgb(')&&walnutMarker.halo.split('rgb(').length>=3,'Walnut marker has contrasting layered halo');
+  assert.ok(walnutMarker.background!=='rgba(0, 0, 0, 0)','Gold marker background remains visible');
+  assert.ok(await page.locator('.detail-map-pin.cluster').count()>0,'Nearby North walnuts remain clustered rather than obscuring the map');
+  const clusterOutline=await page.locator('.detail-map-pin.cluster').first().evaluate(el=>getComputedStyle(el).boxShadow);
+  assert.notEqual(clusterOutline,'none','Cluster markers also have a visible contrasting outline');
   await page.locator('.detail-map-pin').first().click();
   assert.ok(await page.getByRole('dialog').isVisible(),'Pin opens detail modal');
   await page.getByRole('dialog').locator('button').first().click();

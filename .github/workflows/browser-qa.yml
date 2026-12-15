@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/final-iphone-accessibility-polish]
+    branches: [main, feat/ios-safearea-pin-contrast]
     paths:
       - index.html
       - tests/browser.mjs
