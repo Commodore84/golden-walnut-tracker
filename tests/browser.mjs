@@ -389,6 +389,9 @@ try {
    assert.ok(await page.getByText(/JSON backup v2/).isVisible(),'Current backup compatibility checked');
    assert.ok(await page.getByText(/Farm data unchanged by checks/).isVisible(),'Read-only status displayed');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Diagnostics do not mutate storage');
+   await page.getByRole('button',{name:'Run diagnostics'}).click();
+   await page.waitForFunction(()=>document.getElementById('diagnostics-integrity')?.textContent.includes('PASS:'));
+   assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),beforeDiagnosis,'Repeated diagnostics remain read-only');
    await page.locator('#diagnosticsFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('not json')});
    await page.waitForFunction(()=>document.getElementById('diagnostics-file-result')?.textContent.includes('Backup not valid'));
    assert.ok(await page.getByText(/Backup not valid/).isVisible(),'Invalid backup rejected without import');
