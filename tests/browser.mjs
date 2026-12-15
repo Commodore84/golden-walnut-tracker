@@ -108,10 +108,11 @@ try {
   assert.equal(await contextTips.locator('.planner-contextual-item').count(),2);
   const beforeReminder=await page.evaluate(()=>collected());
   await contextTips.locator('input[type="checkbox"]').first().check();
+  assert.ok(await page.locator('details.planner-contextual').evaluate(el=>el.open),'Context stays expanded after changing Started');
   assert.equal(await page.evaluate(()=>collected()),beforeReminder,'Reminder preparation does not collect a walnut');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].preps[2]),true);
   await page.evaluate(()=>{farm().purchases.north=true;farm().purchases.west=true;save();draw()});
-  await page.locator('.planner-contextual summary').click();
+  assert.ok(await page.locator('details.planner-contextual').evaluate(el=>el.open),'Context stays expanded through unlock');
   assert.ok(await page.getByText('Start Birdie’s quest early').isVisible(),'West reminder appears on unlock');
   assert.ok(await page.getByText('Gather fossils as you explore').isVisible(),'North reminder appears on unlock');
 
@@ -136,7 +137,7 @@ try {
   assert.equal(await page.evaluate(()=>routeSession().currentId),63,'Custom session follows its first blocked step');
   assert.ok(await page.getByText('Blocked — not accessible yet').isVisible(),'Blockers are disclosed in session');
   assert.ok(await page.getByRole('button',{name:'Collected',exact:true}).isDisabled(),'Blocked step cannot be marked collected');
-  await page.getByRole('button',{name:'Find Next Accessible'}).click();
+  await page.getByRole('button',{name:'Find Next Ready'}).click();
   assert.equal(await page.evaluate(()=>routeSession().currentId),3,'Accessible shortcut keeps custom route ordering');
   await page.evaluate(()=>{farm().progress[4]=0;farm().routeSessions={};farm().plannerRoute='salmence';farm().customRoute=[];save();draw()});
   assert.ok(await page.locator('.planner-chapter a').first().getAttribute('href').then(url=>url.includes('lSg8eBIfmuk')),'Salmence chapter link is anchored to published video');
