@@ -162,6 +162,35 @@ assert.deepEqual(Array.from(run("mapRelevantActivities('South')"),d=>d.id),[65])
 run("southSubmap='South'");
 assert.deepEqual(Array.from(run("mapRelevantSources('South')"),d=>d.id),[61]);
 
+// Run 20: Wiki-grounded hint buckets, unhinted exceptions, and read-only discrepancy logic.
+fresh();
+assert.equal(run("PARROT_HINTS.length"),24,'Wiki hint categories represented');
+assert.equal(run("PARROT_UNHINTED.reduce((v,id)=>v+byId[id].count,0)"),8,'Eight unhinted walnuts preserved');
+assert.equal(run("PARROT_UNHINTED.join(',')"),'4,6,14,65','Only Wiki-supported unhinted source IDs');
+for(const hint of run('PARROT_HINTS')){
+ assert.ok(hint[2].length,'Every hint bucket contains candidates');
+ for(const id of hint[2])assert.ok(sources.find(d=>d.id===id),'Hint bucket has known source '+id);
+}
+const oldProgress=JSON.stringify(run("farm().progress")),oldPurchase=JSON.stringify(run("farm().purchases"));
+run("parrotSetHint('mussels')");
+assert.equal(run("parrotChoice"),'mussels');
+assert.ok(run("parrotHintView().includes('Mussel nodes')"));
+assert.ok(run("parrotHintView().includes('Walnuts without parrot hints')"));
+assert.ok(run("parrotHintView().includes('Guide')"));
+run("reconcileGameTotal='13';reconcileGameWallet='4'");
+assert.equal(run('reconciliationCalculate().difference'),13);
+assert.equal(run('reconciliationCalculate().walletDifference'),4);
+assert.ok(run("reconciliationResults().includes('Game has 13 more')"));
+run("reconcileGameTotal='131'");
+assert.equal(run("reconciliationCalculate().valid"),false,'Reject impossible reported total');
+run("reconcileGameTotal='2.5'");
+assert.equal(run("reconciliationCalculate().valid"),false,'Reject fractional walnut count');
+run("reconcileGameTotal='0';reconcileGameWallet=''");
+assert.equal(run("reconciliationCalculate().difference"),0);
+assert.equal(JSON.stringify(run("farm().progress")),oldProgress,'Hint and reconciliation features cannot change collected walnuts');
+assert.equal(JSON.stringify(run("farm().purchases")),oldPurchase,'Read-only reviews cannot change purchases');
+assert.equal(run('backupData().version'),2,'Backup format unchanged');
+
 // Run 19 guided route sessions: persistent state, order, progress, blocked access, and backup.
 fresh();
 assert.equal(run('routeSession()'),null,'No session until started');
