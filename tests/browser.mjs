@@ -105,7 +105,15 @@ try {
   assert.equal(await page.evaluate(()=>routeSession().currentId),5,'Completion advances session');
   assert.ok(await page.getByRole('button',{name:'Resume'}).isVisible(),'Resume remains available');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('walnut-companion-v2')).farms[0].routeSessions.salmence.currentId),5,'Session persisted');
-  await page.evaluate(()=>{farm().progress[4]=0;farm().routeSessions={};save();draw()});
+  // A blocked custom-route step must be visible, never falsely collectible.
+  await page.evaluate(()=>{farm().customRoute=[63,3,...SOURCES.filter(d=>![63,3].includes(d.id)).map(d=>d.id)];farm().plannerRoute='custom';save();draw()});
+  await page.getByRole('button',{name:'Start Route'}).click();
+  assert.equal(await page.evaluate(()=>routeSession().currentId),63,'Custom session follows its first blocked step');
+  assert.ok(await page.getByText('Blocked — not accessible yet').isVisible(),'Blockers are disclosed in session');
+  assert.ok(await page.getByRole('button',{name:'Collected',exact:true}).isDisabled(),'Blocked step cannot be marked collected');
+  await page.getByRole('button',{name:'Find Next Accessible'}).click();
+  assert.equal(await page.evaluate(()=>routeSession().currentId),3,'Accessible shortcut keeps custom route ordering');
+  await page.evaluate(()=>{farm().progress[4]=0;farm().routeSessions={};farm().plannerRoute='salmence';farm().customRoute=[];save();draw()});
   assert.ok(await page.locator('.planner-chapter a').first().getAttribute('href').then(url=>url.includes('lSg8eBIfmuk')),'Salmence chapter link is anchored to published video');
   await page.locator('#plannerRouteChoice').selectOption('wiki');
   assert.equal(await page.evaluate(()=>farm().plannerRoute),'wiki','Wiki area route selectable');
