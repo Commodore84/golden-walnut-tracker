@@ -89,7 +89,12 @@ try {
   assert.deepEqual(overviewGrid.labels,['North','West','East','South','Island-wide']);
   assert.deepEqual(overviewGrid.totals,['0/49','0/52','0/11','0/12','0/6'],'Region totals remain accurate');
   assert.ok(overviewGrid.maxRight<=overviewGrid.parentRight+1,'All tiles fit without horizontal overflow');
-  assert.ok(overviewGrid.height<260,'Five tiles fit compactly into two rows at mobile width');
+  assert.ok(overviewGrid.height<175,'Balanced two-row cards stay compact at mobile width');
+  const cardGeometry=await page.locator('.overview-region-tile').evaluateAll(els=>
+    els.map(el=>{const r=el.getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height}}));
+  assert.equal(new Set(cardGeometry.map(r=>Math.round(r.y))).size,2,'Five cards use exactly two rows');
+  assert.ok(cardGeometry[3].width>cardGeometry[0].width,'Second row has two wider cards, not an empty square');
+  assert.ok(Math.abs(cardGeometry[3].width-cardGeometry[4].width)<2,'Second row is balanced');
   // Checklist: one-tap fixed rewards, guide access, region groups, and activity counters.
   await page.locator('nav.tabs [data-tab="list"]').click();
   assert.equal(await page.locator('.checklist-region-toggle').count(),5,'Checklist retains five source groups');

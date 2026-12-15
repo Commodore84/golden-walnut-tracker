@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/compact-map-region-summary]
+    branches: [main, feat/balanced-five-region-summary]
     paths:
       - index.html
       - tests/browser.mjs
