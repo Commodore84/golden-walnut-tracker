@@ -671,9 +671,17 @@ function plannerRoutePicker(){
 function routeSession(key=farm().plannerRoute){return farm().routeSessions?.[key]||null}
 function routeCandidates(key=farm().plannerRoute){return plannerFullSequence(key).filter(d=>n(d)<d.count&&!farm().skips[d.id])}
 function routeNext(currentId,key=farm().plannerRoute,sess=routeSession(key),accessibleOnly=false){
- const ds=routeCandidates(key),skip=new Set(sess?.skipped||[]);if(!ds.length)return null;
- const pos=ds.findIndex(d=>d.id===currentId);
- for(let i=1;i<=ds.length;i++){const d=ds[(pos+i+ds.length)%ds.length];if(!skip.has(d.id)&&(!accessibleOnly||available(d)))return d}
+ const sequence=plannerFullSequence(key),skip=new Set(sess?.skipped||[]);
+ if(!sequence.length)return null;
+ const pos=sequence.findIndex(d=>d.id===currentId);
+ // Scan against the complete route, not the filtered list: completion must
+ // never rewind a mid-route session to an earlier, still-uncollected source.
+ for(let i=1;i<=sequence.length;i++){
+  const d=sequence[(pos+i+sequence.length)%sequence.length];
+  if(n(d)===d.count||farm().skips[d.id]||skip.has(d.id))continue;
+  if(accessibleOnly&&!available(d))continue;
+  return d;
+ }
  return null;
 }
 function routeStart(){
