@@ -483,7 +483,7 @@ const CONTEXT_REMINDERS=[
 ];
 let contextualOpen=false;
 function contextualReminderToggle(el){contextualOpen=el.open}
-function contextualReminderItems(){return CONTEXT_REMINDERS.filter(item=>item.when()&&n(byId[item.source])<byId[item.source].count)}
+function contextualReminderItems(){return CONTEXT_REMINDERS.filter(item=>item.when()&&(item.id==='volcano'?[55,56,57].some(id=>n(byId[id])<byId[id].count):item.id==='fossils'?[42,43,44,45].some(id=>n(byId[id])<byId[id].count):n(byId[item.source])<byId[item.source].count))}
 function contextualReminderView(){
  const items=contextualReminderItems();if(!items.length)return '';
  const started=items.filter(item=>farm().preps[item.source]===true).length;
