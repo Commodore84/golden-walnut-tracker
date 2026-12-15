@@ -501,26 +501,26 @@ function checklistToggleMethods(){checklistMethodsOpen=!checklistMethodsOpen;dra
 function checklistRow(d){
  const count=n(d),done=count===d.count,blocked=missing(d);
  const label=esc(d.title),meta=esc(d.subarea||d.kind)+(blocked.length?' · Requires '+esc(blocked.map(pretty).join(', ')):'');
- return `<div class="checklist-row ${{done?'done':''}">
-   ${{d.type==='activity'?`<div class="checklist-counter-label" aria-hidden="true">±</div>`:`<button class="checklist-check ${{done?'checked':''}" type="button" aria-label="${{done?'Undo':'Mark'} ${{label} collected" aria-pressed="${{done}" onclick="updateCount(${{d.id},${{done?0:d.count})">${{done?'✓':''}</button>`}
-   <button class="checklist-row-guide" type="button" onclick="detail(${{d.id})" aria-label="Open guide for ${{label}"><span class="checklist-row-title">${{label}</span><span class="checklist-row-meta">${{meta}</span></button>
-   ${{d.type==='activity'?counter(d):`<span class="checklist-row-count">${{count}/${{d.count}</span>`}
-   <button class="checklist-row-chevron" type="button" onclick="detail(${{d.id})" aria-label="Open guide for ${{label}">›</button>
+ return `<div class="checklist-row ${done?'done':''}">
+   ${d.type==='activity'?`<div class="checklist-counter-label" aria-hidden="true">±</div>`:`<button class="checklist-check ${done?'checked':''}" type="button" aria-label="${done?'Undo':'Mark'} ${label} collected" aria-pressed="${done}" onclick="updateCount(${d.id},${done?0:d.count})">${done?'✓':''}</button>`}
+   <button class="checklist-row-guide" type="button" onclick="detail(${d.id})" aria-label="Open guide for ${label}"><span class="checklist-row-title">${label}</span><span class="checklist-row-meta">${meta}</span></button>
+   ${d.type==='activity'?counter(d):`<span class="checklist-row-count">${count}/${d.count}</span>`}
+   <button class="checklist-row-chevron" type="button" onclick="detail(${d.id})" aria-label="Open guide for ${label}">›</button>
  </div>`;
 }
 function listView(){
  const ds=checklistSources();
  const regions=[['North','North'],['West','West'],['East','East'],['South','South'],['All','Island-wide']];
- return `<div class="checklist-header"><h2>Checklist</h2><span class="checklist-total">${{collected()} / 130</span></div>
- <div class="checklist-filters" role="group" aria-label="Completion filter">${{[['remaining','Remaining'],['done','Completed'],['all','All']].map(([key,title])=>`<button class="${{filter===key?'active':''}" onclick="checklistSetFilter('${{key}')" aria-pressed="${{filter===key}">${{title}</button>`).join('')}</div>
- <div class="checklist-search-wrap"><input class="field checklist-search" type="search" placeholder="Search walnuts and activities" aria-label="Search walnuts and activities" value="${{esc(query)}" oninput="updateSearch(this)"><button class="btn sm checklist-method-button" aria-expanded="${{checklistMethodsOpen}" onclick="checklistToggleMethods()" aria-label="Filter by walnut method">Filters ${{method==='all'?'':'•'}</button></div>
- ${{checklistMethodsOpen?`<div class="controls checklist-methods" aria-label="Walnut methods">${{[['all','All methods'],['hidden','Hidden / buried'],['puzzles','Puzzles / quests'],['activities','Activities']].map(([key,title])=>`<button class="chip ${{method===key?'active':''}" onclick="checklistSetMethod('${{key}')">${{title}</button>`).join('')}</div>`:''}
- <p class="small muted checklist-matches">${{ds.length} matching sources</p>
- <div class="checklist-regions">${{regions.map(([key,title])=>{
+ return `<div class="checklist-header"><h2>Checklist</h2><span class="checklist-total">${collected()} / 130</span></div>
+ <div class="checklist-filters" role="group" aria-label="Completion filter">${[['remaining','Remaining'],['done','Completed'],['all','All']].map(([key,title])=>`<button class="${filter===key?'active':''}" onclick="checklistSetFilter('${key}')" aria-pressed="${filter===key}">${title}</button>`).join('')}</div>
+ <div class="checklist-search-wrap"><input class="field checklist-search" type="search" placeholder="Search walnuts and activities" aria-label="Search walnuts and activities" value="${esc(query)}" oninput="updateSearch(this)"><button class="btn sm checklist-method-button" aria-expanded="${checklistMethodsOpen}" onclick="checklistToggleMethods()" aria-label="Filter by walnut method">Filters ${method==='all'?'':'•'}</button></div>
+ ${checklistMethodsOpen?`<div class="controls checklist-methods" aria-label="Walnut methods">${[['all','All methods'],['hidden','Hidden / buried'],['puzzles','Puzzles / quests'],['activities','Activities']].map(([key,title])=>`<button class="chip ${method===key?'active':''}" onclick="checklistSetMethod('${key}')">${title}</button>`).join('')}</div>`:''}
+ <p class="small muted checklist-matches">${ds.length} matching sources</p>
+ <div class="checklist-regions">${regions.map(([key,title])=>{
  const regionSources=ds.filter(d=>d.region===key),all=SOURCES.filter(d=>d.region===key);
  const collectedHere=all.reduce((sum,d)=>sum+n(d),0),total=all.reduce((sum,d)=>sum+d.count,0),open=checklistExpandedRegion===key;
- return `<section class="checklist-region"><button class="checklist-region-toggle" type="button" aria-expanded="${{open}" onclick="checklistToggleRegion('${{key}')"><b>${{title}</b><span class="checklist-region-summary">${{collectedHere}/${{total} <small>· ${{regionSources.length} sources</small></span><span aria-hidden="true">${{open?'⌃':'⌄'}</span></button>
- ${{open?`<div class="checklist-region-content">${{regionSources.length?regionSources.map(checklistRow).join(''):'<p class="small muted">No matching walnuts in this region.</p>'}</div>`:''}</section>`;
+ return `<section class="checklist-region"><button class="checklist-region-toggle" type="button" aria-expanded="${open}" onclick="checklistToggleRegion('${key}')"><b>${title}</b><span class="checklist-region-summary">${collectedHere}/${total} <small>· ${regionSources.length} sources</small></span><span aria-hidden="true">${open?'⌃':'⌄'}</span></button>
+ ${open?`<div class="checklist-region-content">${regionSources.length?regionSources.map(checklistRow).join(''):'<p class="small muted">No matching walnuts in this region.</p>'}</div>`:''}</section>`;
  }).join('')}</div>`;
 }
 function updateSearch(el){const start=el.selectionStart,end=el.selectionEnd;query=el.value;draw();const next=document.querySelector('input[type=search]');if(next){next.focus({preventScroll:true});try{next.setSelectionRange(start,end)}catch{}}}
@@ -551,24 +551,24 @@ function plannerStep(id){
 }
 function plannerSection(key,label,count,content){
  const expanded=plannerExpanded===key;
- return `<section class="planner-collapse"><button type="button" class="planner-collapse-toggle" aria-expanded="${{expanded}" onclick="plannerToggle('${{key}')"><b>${{label}</b><span>${{count}</span><span aria-hidden="true">${{expanded?'⌃':'⌄'}</span></button>${{expanded?`<div class="planner-collapse-body">${{content}</div>`:''}</section>`;
+ return `<section class="planner-collapse"><button type="button" class="planner-collapse-toggle" aria-expanded="${expanded}" onclick="plannerToggle('${key}')"><b>${label}</b><span>${count}</span><span aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>${expanded?`<div class="planner-collapse-body">${content}</div>`:''}</section>`;
 }
 function planView(){
  const u=nextUpgrade(),routes=route(),avail=routes.filter(available),prep=SOURCES.filter(d=>d.prep&&n(d)<d.count&&available(d)),locked=routes.filter(d=>!available(d)),skipped=Object.keys(farm().skips).filter(k=>farm().skips[k]&&byId[k]);
  const suggested=plannerShowAll?avail:avail.slice(0,3);
- const prepContent=prep.length?prep.map(d=>`<div class="planner-task"><div><b>${{esc(d.title)}</b><p class="small muted">${{esc(d.prep)}</p></div><label class="small"><input type="checkbox" ${{farm().preps[d.id]?'checked':''} onchange="farm().preps[${{d.id}]=this.checked;save();draw()"> In progress</label></div>`).join(''):'<p class="small muted">No preparations available right now.</p>';
- const lockedContent=locked.length?locked.map(d=>`<div class="planner-task"><span>${{esc(d.title)}</span><span class="small muted">${{esc(missing(d).map(pretty).join(', '))}</span></div>`).join(''):'<p class="small muted">No blocked tasks.</p>';
- const skippedContent=skipped.length?skipped.map(k=>`<div class="planner-task"><span>${{esc(byId[k].title)}</span><button class="btn sm" onclick="delete farm().skips[${{k}];save();draw()">Restore</button></div>`).join(''):'<p class="small muted">Nothing deferred.</p>';
+ const prepContent=prep.length?prep.map(d=>`<div class="planner-task"><div><b>${esc(d.title)}</b><p class="small muted">${esc(d.prep)}</p></div><label class="small"><input type="checkbox" ${farm().preps[d.id]?'checked':''} onchange="farm().preps[${d.id}]=this.checked;save();draw()"> In progress</label></div>`).join(''):'<p class="small muted">No preparations available right now.</p>';
+ const lockedContent=locked.length?locked.map(d=>`<div class="planner-task"><span>${esc(d.title)}</span><span class="small muted">${esc(missing(d).map(pretty).join(', '))}</span></div>`).join(''):'<p class="small muted">No blocked tasks.</p>';
+ const skippedContent=skipped.length?skipped.map(k=>`<div class="planner-task"><span>${esc(byId[k].title)}</span><button class="btn sm" onclick="delete farm().skips[${k}];save();draw()">Restore</button></div>`).join(''):'<p class="small muted">Nothing deferred.</p>';
  return `<div class="planner-heading"><h2>Your Next Steps</h2><button class="planner-info" aria-label="How recommendations work" onclick="plannerExplain()">ⓘ</button></div>
- ${{u?`<div class="planner-upgrade"><div class="small muted">NEXT RECOMMENDED UNLOCK</div><div class="planner-upgrade-main"><b>${{esc(u.name)}</b><span>${{u.cost} walnuts</span></div><p class="small muted">${{esc(u.benefit)}</p><div class="planner-upgrade-bottom"><span class="small">${{balance()>=u.cost?'Affordable now':`${{Math.max(0,u.cost-balance())} more available walnuts needed`}</span><button class="btn sm ${{balance()>=u.cost?'primary':''}" onclick="${{balance()>=u.cost?`purchaseDialog('${{u.id}')`:'showUpgrades()'}">${{balance()>=u.cost?'Unlock':'View upgrades'}</button></div></div>`:''}
- <div class="planner-recommend-heading"><h3>Recommended Now</h3><span class="small muted">${{avail.length} accessible</span></div>
- <div class="planner-recommendations">${{suggested.length?suggested.map((d,i)=>`<button class="planner-recommend" onclick="plannerStep(${{d.id})"><span class="planner-rank">${{i+1}</span><span class="planner-recommend-name"><b>${{esc(d.title)}</b><small>${{esc(d.region==='All'?'Island-wide':d.region)} · ${{d.type==='activity'?'Activity':esc(d.kind)} · ${{d.count-n(d)} left</small></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="small muted">No currently accessible recommendations.</p>'}</div>
- ${{avail.length>3?`<button class="btn sm ghost planner-more" onclick="plannerToggleAll()">${{plannerShowAll?'Show top 3':`See all ${{avail.length} recommendations`}</button>`:''}
+ ${u?`<div class="planner-upgrade"><div class="small muted">NEXT RECOMMENDED UNLOCK</div><div class="planner-upgrade-main"><b>${esc(u.name)}</b><span>${u.cost} walnuts</span></div><p class="small muted">${esc(u.benefit)}</p><div class="planner-upgrade-bottom"><span class="small">${balance()>=u.cost?'Affordable now':`${Math.max(0,u.cost-balance())} more available walnuts needed`}</span><button class="btn sm ${balance()>=u.cost?'primary':''}" onclick="${balance()>=u.cost?`purchaseDialog('${u.id}')`:'showUpgrades()'}">${balance()>=u.cost?'Unlock':'View upgrades'}</button></div></div>`:''}
+ <div class="planner-recommend-heading"><h3>Recommended Now</h3><span class="small muted">${avail.length} accessible</span></div>
+ <div class="planner-recommendations">${suggested.length?suggested.map((d,i)=>`<button class="planner-recommend" onclick="plannerStep(${d.id})"><span class="planner-rank">${i+1}</span><span class="planner-recommend-name"><b>${esc(d.title)}</b><small>${esc(d.region==='All'?'Island-wide':d.region)} · ${d.type==='activity'?'Activity':esc(d.kind)} · ${d.count-n(d)} left</small></span><span aria-hidden="true">›</span></button>`).join(''):'<p class="small muted">No currently accessible recommendations.</p>'}</div>
+ ${avail.length>3?`<button class="btn sm ghost planner-more" onclick="plannerToggleAll()">${plannerShowAll?'Show top 3':`See all ${avail.length} recommendations`}</button>`:''}
  <div class="planner-secondary">
- ${{plannerSection('prep','Tasks in Progress',prep.filter(d=>farm().preps[d.id]).length+' / '+prep.length,prepContent)}
- ${{plannerSection('locked','Blocked / Waiting',locked.length,lockedContent)}
- ${{plannerSection('deferred','Deferred',skipped.length,skippedContent)}
- ${{plannerSection('upgrades','Upgrades & Spending','›',`<div class="controls"><button class="btn sm" onclick="showUpgrades()">Spending ledger</button><button class="btn sm" onclick="showPrerequisites()">Prerequisites</button></div>`)}
+ ${plannerSection('prep','Tasks in Progress',prep.filter(d=>farm().preps[d.id]).length+' / '+prep.length,prepContent)}
+ ${plannerSection('locked','Blocked / Waiting',locked.length,lockedContent)}
+ ${plannerSection('deferred','Deferred',skipped.length,skippedContent)}
+ ${plannerSection('upgrades','Upgrades & Spending','›',`<div class="controls"><button class="btn sm" onclick="showUpgrades()">Spending ledger</button><button class="btn sm" onclick="showPrerequisites()">Prerequisites</button></div>`)}
  </div>`;
 }
 let modalReturnFocus=null;
