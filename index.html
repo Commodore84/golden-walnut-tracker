@@ -760,6 +760,8 @@ function plannerSection(key,label,count,content){
  return `<section class="planner-collapse"><button type="button" class="planner-collapse-toggle" aria-expanded="${expanded}" onclick="plannerToggle('${key}')"><b>${label}</b><span>${count}</span><span aria-hidden="true">${expanded?'⌃':'⌄'}</span></button>${expanded?`<div class="planner-collapse-body">${content}</div>`:''}</section>`;
 }
 function planView(){
+ if(plannerUtility==='parrot')return parrotHintView();
+ if(plannerUtility==='reconcile')return reconciliationView();
  if(plannerEditingCustom)return plannerCustomEditor();
  const routeKey=farm().plannerRoute||'salmence';
  const u=nextUpgrade(),routes=plannerFullSequence(routeKey).filter(d=>n(d)<d.count&&!farm().skips[d.id]),avail=routes.filter(available),prep=SOURCES.filter(d=>d.prep&&n(d)<d.count&&available(d)),locked=routes.filter(d=>!available(d)),skipped=Object.keys(farm().skips).filter(k=>farm().skips[k]&&byId[k]);
@@ -780,6 +782,8 @@ function planView(){
  ${plannerSection('prep','Tasks in Progress',prep.filter(d=>farm().preps[d.id]).length+' / '+prep.length,prepContent)}
  ${plannerSection('locked','Blocked / Waiting',locked.length,lockedContent)}
  ${plannerSection('deferred','Deferred',skipped.length,skippedContent)}
+ ${plannerSection('hint','Parrot Hint Solver','›','<p class="small muted">Find likely unfinished walnut sources for a hint from Leo’s parrot.</p><button class="btn sm primary" onclick="plannerUtility=\'parrot\';draw()">Open Hint Solver</button>')}
+ ${plannerSection('reconcile','Game Count Check','›','<p class="small muted">Compare your in-game collected total and wallet with your recorded tracker totals. No progress is changed.</p><button class="btn sm primary" onclick="plannerUtility=\'reconcile\';draw()">Compare Counts</button>')}
  ${plannerSection('upgrades','Upgrades & Spending','›',`<div class="controls"><button class="btn sm" onclick="showUpgrades()">Spending ledger</button><button class="btn sm" onclick="showPrerequisites()">Prerequisites</button></div>`)}
  </div>`;
 }
