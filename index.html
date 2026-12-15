@@ -536,6 +536,90 @@ function activityGroup(r){const ds=SOURCES.filter(d=>d.region===r&&d.type==='act
 function stepScore(d){let value=d.count-n(d);if(!value)return -10000;let score=(available(d)?150:0)+ (d.effort==='quick'?30:d.effort==='timed'?10:0)+ Math.min(value,5)*3;const blocked=missing(d);score-=blocked.length*120;if(farm().skips[d.id])score-=125;if(d.type==='activity')score-=50;if(d.id===8||d.id===13||d.id===2)score+=8;return score}
 function route(){return SOURCES.filter(d=>n(d)<d.count&&!farm().skips[d.id]).sort((a,b)=>stepScore(b)-stepScore(a)||a.id-b.id)}
 function nextUpgrade(){return UPGRADES.filter(u=>!has(u.id)&&u.requires.every(r=>upgradeById[r]?has(r):ready(r))).sort((a,b)=>b.priority-a.priority)[0]}
+/* Guide-specific routes do not assert an exact unpublished per-walnut timestamp.
+   Salmence's published chapter order is verified; source ordering inside a
+   chapter is the tracker's own stable source-ID ordering. */
+const WALNUT_ROUTE_GUIDES={
+ salmence:{name:'Salmence video',description:'Follow Salmence’s published video chapter order; steps within each chapter use tracker order.',url:'https://www.youtube.com/watch?v=lSg8eBIfmuk'},
+ wiki:{name:'Wiki by area',description:'Work through island areas using the official Wiki as a location reference.',url:'https://stardewvalleywiki.com/Golden_Walnut'},
+ progression:{name:'Unlock-first',description:'Group walnuts around island access and progression, informed by StardewTool’s unlock priorities; exact collection order is our adaptation.',url:'https://stardewtool.com/guides/ginger-island-progression'},
+ adaptive:{name:'Adaptive suggestions',description:'The tracker’s existing scoring chooses available, lower-effort options as your farm changes.',url:''},
+ custom:{name:'Custom route',description:'Arrange every walnut source in your own order, with saved progress and deferrals.',url:''}
+};
+const SALMENCE_SECTIONS=[
+ {id:'forest',label:'Forest / Island East',time:35},
+ {id:'north',label:'Island North',time:83},
+ {id:'volcano',label:'Volcano Dungeon',time:200},
+ {id:'west',label:'Island West',time:272},
+ {id:'farming',label:'Farming',time:485},
+ {id:'fetch',label:'The Fetch Quest',time:561},
+ {id:'south',label:'Island South',time:645},
+ {id:'office',label:'Island Field Office',time:885},
+ {id:'finish',label:'Finishing Up',time:1065}
+];
+function salmenceSection(d){
+ if(d.region==='East')return 'forest';
+ if(d.region==='North'&&['office'].includes(d.kind))return 'office';
+ if(d.region==='North'&&d.zone==='Volcano')return 'volcano';
+ if(d.region==='North')return 'north';
+ if(d.region==='West'&&[8,9,10,11].includes(d.id))return 'farming';
+ if(d.id===21)return 'fetch';
+ if(d.region==='West')return 'west';
+ if(d.region==='South')return 'south';
+ return 'finish';
+}
+function salmenceVideo(section){const item=SALMENCE_SECTIONS.find(x=>x.id===section);return 'https://www.youtube.com/watch?v=lSg8eBIfmuk&t='+(item?item.time:0)+'s'}
+function salmenceRoute(){const rank=Object.fromEntries(SALMENCE_SECTIONS.map((x,i)=>[x.id,i]));return [...SOURCES].sort((a,b)=>rank[salmenceSection(a)]-rank[salmenceSection(b)]||a.id-b.id)}
+function areaRoute(){const order={East:0,North:1,West:2,South:3,All:4};return [...SOURCES].sort((a,b)=>order[a.region]-order[b.region]||(a.region==='North'&&b.region==='North'?(a.zone==='Volcano')-(b.zone==='Volcano'):0)||a.id-b.id)}
+function progressionRoute(){const order={East:0,North:1,West:2,All:3,South:4};return [...SOURCES].sort((a,b)=>order[a.region]-order[b.region]||(a.region==='North'&&b.region==='North'?(a.zone==='Volcano')-(b.zone==='Volcano'):0)||a.id-b.id)}
+function completeCustomOrder(order){
+ const used=new Set();const all=[];
+ for(const id of Array.isArray(order)?order:[]){if(byId[id]&&!used.has(id)){used.add(id);all.push(id)}}
+ for(const d of salmenceRoute()){if(!used.has(d.id)){used.add(d.id);all.push(d.id)}}
+ return all;
+}
+function plannerFullSequence(key= farm().plannerRoute){
+ if(key==='adaptive')return route();
+ if(key==='wiki')return areaRoute();
+ if(key==='progression')return progressionRoute();
+ if(key==='custom')return completeCustomOrder(farm().customRoute).map(id=>byId[id]);
+ return salmenceRoute();
+}
+function plannerChooseRoute(value){
+ if(!WALNUT_ROUTE_GUIDES[value])return;
+ if(value==='custom'&&!farm().customRoute.length)farm().customRoute=plannerFullSequence(farm().plannerRoute).map(d=>d.id);
+ farm().plannerRoute=value;
+ plannerShowAll=false;
+ if(save())draw();
+}
+function plannerCopyCustom(){
+ farm().customRoute=plannerFullSequence().map(d=>d.id);
+ farm().plannerRoute='custom';
+ if(save()){plannerEditingCustom=true;draw()}
+}
+let plannerEditingCustom=false;
+function plannerEditCustom(){
+ if(!farm().customRoute.length)farm().customRoute=salmenceRoute().map(d=>d.id);
+ farm().plannerRoute='custom';
+ if(save()){plannerEditingCustom=true;draw()}
+}
+function plannerFinishCustom(){plannerEditingCustom=false;draw()}
+function plannerMoveCustom(id,delta){
+ const ids=completeCustomOrder(farm().customRoute),i=ids.indexOf(id),j=i+delta;
+ if(i<0||j<0||j>=ids.length)return;
+ [ids[i],ids[j]]=[ids[j],ids[i]];
+ farm().customRoute=ids;
+ if(save())draw();
+}
+function plannerCustomEditor(){
+ const ids=completeCustomOrder(farm().customRoute);
+ return `<div class="planner-custom-edit"><div class="planner-custom-heading"><h2>Custom Route</h2><button class="btn sm primary" onclick="plannerFinishCustom()">Done</button></div><p class="small muted">Arrange all ${ids.length} walnut sources. Use ↑ / ↓ to change order. Completed sources stay in your route but are hidden from the next steps.</p>
+ ${ids.map((id,i)=>{const d=byId[id];return `<div class="planner-custom-row"><span class="planner-custom-number">${i+1}</span><span class="planner-custom-name"><b>${esc(d.title)}</b><small>${esc(d.region==='All'?'Island-wide':d.region)} · ${n(d)}/${d.count}</small></span><button class="planner-move" aria-label="Move ${esc(d.title)} up" onclick="plannerMoveCustom(${d.id},-1)" ${i===0?'disabled':''}>↑</button><button class="planner-move" aria-label="Move ${esc(d.title)} down" onclick="plannerMoveCustom(${d.id},1)" ${i===ids.length-1?'disabled':''}>↓</button></div>`}).join('')}</div>`;
+}
+function plannerRoutePicker(){
+ const key=farm().plannerRoute,guide=WALNUT_ROUTE_GUIDES[key]||WALNUT_ROUTE_GUIDES.salmence;
+ return `<section class="planner-route-choose"><label for="plannerRouteChoice">FOLLOW A ROUTE</label><select id="plannerRouteChoice" class="field" onchange="plannerChooseRoute(this.value)">${Object.entries(WALNUT_ROUTE_GUIDES).map(([k,v])=>`<option value="${k}" ${k===key?'selected':''}>${esc(v.name)}</option>`).join('')}</select><p class="small muted">${esc(guide.description)}</p><div class="planner-route-actions">${guide.url?`<a target="_blank" rel="noopener" href="${guide.url}">View source guide ↗</a>`:''}${key==='custom'?`<button class="btn sm" onclick="plannerEditCustom()">Edit my route</button>`:`<button class="btn sm" onclick="plannerCopyCustom()">Customize this route</button>`}</div></section>`;
+}
 function plannerToggle(section){plannerExpanded=plannerExpanded===section?null:section;draw()}
 function plannerToggleAll(){plannerShowAll=!plannerShowAll;draw()}
 function plannerExplain(){modal('<div class="overlay row"><h2>How recommendations work</h2><button class="btn sm" onclick="closeModal()">Close</button></div><p>Recommendations prioritize accessible sources, shorter tasks and multiple remaining walnuts. Time-dependent preparations are shown separately. Activity drops are treated as opportunities rather than guaranteed rewards.</p><p class="small muted">This is a heuristic ordering, not a measured fastest route. You can defer any recommendation and restore it later.</p>')}
