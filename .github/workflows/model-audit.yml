@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build install icons
+        run: python3 scripts/build_icons.py
       - name: Verify source ledger, full route progression and backup model
         run: |
           node tests/smoke.mjs
