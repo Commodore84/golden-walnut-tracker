@@ -2,7 +2,7 @@ name: Mobile Browser QA
 on:
   workflow_dispatch:
   push:
-    branches: [main, feat/walnut-final-ledger-planner-audit]
+    branches: [main, feat/final-iphone-accessibility-polish]
     paths:
       - index.html
       - tests/browser.mjs
@@ -11,6 +11,7 @@ on:
       - manifest.webmanifest
       - golden-walnut.svg
       - IPHONE_QA.md
+      - IPHONE_FINAL_ACCEPTANCE.md
       - walnut-tilted-180-v21.png
       - scripts/build_icons.py
       - tests/pwa.mjs

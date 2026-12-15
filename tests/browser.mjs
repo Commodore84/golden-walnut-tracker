@@ -506,6 +506,7 @@ try {
    assert.ok(restoredFull.history>0);
    // Genuine browser download and file-input restore, not model-only simulated functions.
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
+   assert.ok(await page.getByRole('button',{name:'Restore Backup'}).isVisible(),'Restore is a semantic button rather than an unfocusable label');
    const [download]=await Promise.all([
      page.waitForEvent('download'),
      page.getByRole('button',{name:'Export all profiles'}).click()
@@ -521,12 +522,19 @@ try {
    assert.equal(await page.evaluate(()=>collected()),0);
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    page.once('dialog',dialog=>dialog.accept());
-   await page.locator('#backupinput').setInputFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
+   const [restorePicker]=await Promise.all([
+     page.waitForEvent('filechooser'),
+     page.getByRole('button',{name:'Restore Backup'}).click()
+   ]);
+   await restorePicker.setFiles({name:'good-backup.json',mimeType:'application/json',buffer:Buffer.from(backupText)});
    await page.waitForFunction(()=>collected()===1);
+   await page.waitForFunction(()=>document.querySelector('#backupinput')?.value==='');
+   assert.ok(await page.getByRole('button',{name:'Switch or manage farm profile'}).isVisible(),'Restore closes dialog on success');
    assert.equal(await page.evaluate(()=>store.farms.length),2,'Import restores farm list');
    const snapshot=await page.evaluate(()=>localStorage.getItem('walnut-companion-v2'));
    await page.getByRole('button',{name:'Switch or manage farm profile'}).click();
    await page.locator('#backupinput').setInputFiles({name:'invalid-backup.json',mimeType:'application/json',buffer:Buffer.from('{"app":"walnut-companion","version":3,"farms":[]}')});
+   await page.waitForFunction(()=>document.querySelector('#backupinput')?.value==='');
    assert.equal(await page.evaluate(()=>localStorage.getItem('walnut-companion-v2')),snapshot,'Invalid backup preserves progress');
    await page.keyboard.press('Escape');
    await page.screenshot({path:path.join(screenshotDir,'farm-backup-390.png'),fullPage:true});
