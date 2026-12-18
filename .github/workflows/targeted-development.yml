@@ -1,0 +1,32 @@
+name: Targeted development QA
+on:
+  workflow_dispatch:
+    inputs:
+      test_file:
+        description: 'One existing model test: smoke.mjs, e2e.mjs, full-progression.mjs or pwa.mjs'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: targeted-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 scripts/build_icons.py
+      - name: Run selected test
+        env:
+          TEST_FILE: ${{ inputs.test_file }}
+        run: |
+          case "$TEST_FILE" in
+            smoke.mjs|e2e.mjs|full-progression.mjs|pwa.mjs) node "tests/$TEST_FILE" ;;
+            *) echo "Select an allowed model test"; exit 1 ;;
+          esac
+
